@@ -78,6 +78,10 @@ import { Contact } from "../../modules/talent/schema/Contact.schema";
 import { TalentRepository } from "../../modules/talent/repository/TalentRepository";
 import { TalentService } from "../../modules/talent/service/TalentService";
 import { TalentController } from "../../modules/talent/controller/TalentController";
+import { Report } from "../../modules/report/schema/Report.schema";
+import { ReportRepository } from "../../modules/report/repository/ReportRepository";
+import { ReportService } from "../../modules/report/service/ReportService";
+import { ReportController } from "../../modules/report/controller/ReportController";
 
 export type ContainerOptions = {
   passwordHasher?: IPasswordHasher;
@@ -283,6 +287,16 @@ export function buildContainer(options: ContainerOptions = {}) {
     ),
   );
 
+  // Task 20: denúncias (RF31). O service só precisa do repositório de
+  // responsáveis para descobrir o anunciante de quem denuncia (e barrar
+  // denúncia da própria empresa); candidato não tem vínculo a resolver.
+  const reportController = new ReportController(
+    new ReportService(
+      new ReportRepository(AppDataSource.getRepository(Report)),
+      responsibleRepository,
+    ),
+  );
+
   const authController = new AuthController(authService);
   const authenticate = makeAuthenticate(authService);
 
@@ -323,6 +337,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     vacancyController,
     applicationController,
     talentController,
+    reportController,
     vacancyPriceService,
     settingService,
     authenticate,

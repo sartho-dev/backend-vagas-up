@@ -47,6 +47,10 @@ import {
   updateApplicationSituationSchema,
 } from "../../modules/application/validators/ApplicationValidator";
 import { createContactSchema } from "../../modules/talent/validators/TalentValidator";
+import {
+  createReportSchema,
+  judgeReportsSchema,
+} from "../../modules/report/validators/ReportValidator";
 
 // Os corpos de requisição são GERADOS dos mesmos schemas Zod que validam.
 //
@@ -94,6 +98,10 @@ const requestSchemas = {
 
   // banco de talentos
   CreateContact: createContactSchema,
+
+  // denúncias
+  CreateReport: createReportSchema,
+  JudgeReports: judgeReportsSchema,
 
   // pagamento
   ConfirmPayment: confirmPaymentSchema,

@@ -5,6 +5,7 @@ import { AccountRole } from "../auth/types/AccountRole";
 import { advertiserVerificationAdminRoutes } from "../advertiser/advertiseVerificationRoutes";
 import { paymentAdminRoutes } from "../payment/paymentRoutes";
 import { pricingAdminRoutes } from "../pricing/pricingRoutes";
+import { reportAdminRoutes } from "../report/reportAdminRoutes";
 
 export function adminRoutes(container: Container): Router {
   const router = Router();
@@ -245,6 +246,8 @@ export function adminRoutes(container: Container): Router {
   // (o dado é do anunciante, a montagem é do admin), em
   // /api/v1/admin/advertisers.
   router.use("/advertisers", advertiserVerificationAdminRoutes(container));
+  // RF31 / RN-V8: fila e julgamento das denúncias.
+  router.use("/reports", reportAdminRoutes(container));
 
   // RF39 e CONFIGURACAO: preços das vagas e configurações do sistema.
   // Monta em /api/v1/admin/vacancy-prices e /api/v1/admin/settings.

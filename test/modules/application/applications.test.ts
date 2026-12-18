@@ -388,6 +388,56 @@ describe("RN-C5 — uma candidatura por vaga", () => {
   });
 });
 
+describe("candidatura concorrente com o encerramento da vaga", () => {
+  it("candidatura que espera o encerramento recebe 409 e não fica em análise numa vaga encerrada", async () => {
+    const { vacancy } = await setupVacancy();
+    const { student, token } = await createApplicant();
+    await addFormation(student.id);
+
+    // Simula um encerramento em andamento: trava a vaga numa transação
+    // aberta, como fazem o encerramento do anunciante e a denúncia
+    // procedente.
+    const runner = ctx.dataSource.createQueryRunner();
+    await runner.connect();
+    await runner.startTransaction();
+
+    try {
+      await runner.query(
+        `SELECT id FROM "vacancies" WHERE id = $1 FOR UPDATE`,
+        [vacancy.id],
+      );
+
+      // A candidatura lê a vaga como aberta (leitura sem lock no service) e
+      // fica bloqueada no lock do repositório.
+      const pending = postApplication(token, { vacancyId: vacancy.id }).then(
+        (res) => res,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      await runner.query(
+        `UPDATE "vacancies" SET situation = $1 WHERE id = $2`,
+        [VacancySituation.CLOSED, vacancy.id],
+      );
+      await runner.commitTransaction();
+
+      const res = await pending;
+      expect(res.status).toBe(409);
+      expect(res.body.message).toBe(
+        "Esta vaga não está aberta para candidaturas",
+      );
+    } finally {
+      if (runner.isTransactionActive) await runner.rollbackTransaction();
+      await runner.release();
+    }
+
+    expect(
+      await ctx.dataSource.getRepository(Application).count({
+        where: { vacancyId: vacancy.id },
+      }),
+    ).toBe(0);
+  });
+});
+
 describe("RF16/RF17 — cancelar e acompanhar candidaturas", () => {
   it("cancelar grava situação final e histórico com autor e data", async () => {
     const { vacancy } = await setupVacancy();

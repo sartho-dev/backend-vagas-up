@@ -2,6 +2,7 @@ import { Not, Repository } from "typeorm";
 import { AppError } from "../../../shared/errors/AppError";
 import { Vacancy } from "../schema/Vacancy.schema";
 import {
+  CloseOwnVacancyOutcome,
   CreateVacancyData,
   IVacancyRepository,
   SearchVacanciesOptions,
@@ -13,6 +14,7 @@ import {
 import { VacancyPatch } from "../types/VacancyTypes";
 import { VacancySituation } from "../types/VacancyEnums";
 import { buildVacancySlug } from "../service/VacancySlug";
+import { closeVacancyWithApplications } from "./closeVacancy";
 
 // Só `reference_code` e `slug` são UNIQUE nesta tabela, e o código já está
 // gravado quando a publicação acontece — então um 23505 aqui é colisão de
@@ -121,6 +123,43 @@ export class VacancyRepository implements IVacancyRepository {
     if (result.affected === 0) return null;
 
     return await this.findById(id);
+  }
+
+  async closeOwn(
+    id: string,
+    advertiserId: string,
+    now: Date,
+  ): Promise<CloseOwnVacancyOutcome> {
+    return await this.repository.manager.transaction(async (tm) => {
+      // Trava a vaga antes de conferir a situação e as candidaturas: duas
+      // transições simultâneas (encerrar e editar/excluir) não podem ler o
+      // mesmo estado antigo. A posse vai no WHERE, como nas demais rotas
+      // do dono — vaga de outro anunciante não existe neste escopo.
+      const vacancy = await tm.findOne(Vacancy, {
+        where: { id, advertiserId },
+        lock: { mode: "pessimistic_write" },
+      });
+
+      if (!vacancy) return { status: "not_found" };
+      if (vacancy.situation === VacancySituation.CLOSED) {
+        return { status: "already_closed" };
+      }
+      if (vacancy.situation === VacancySituation.DRAFT) {
+        return { status: "draft" };
+      }
+
+      // RN-VG2 / RN-C6: a vaga vira encerrada e as candidaturas em
+      // andamento são canceladas com histórico de sistema na MESMA
+      // transação. A vaga já está travada — a ordem vaga → candidaturas
+      // evita ciclo de espera.
+      await closeVacancyWithApplications(tm, vacancy, now);
+
+      const updated = await tm.findOneOrFail(Vacancy, {
+        where: { id: vacancy.id },
+      });
+
+      return { status: "closed", vacancy: updated };
+    });
   }
 
   async remove(id: string): Promise<void> {

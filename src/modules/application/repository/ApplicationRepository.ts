@@ -1,18 +1,16 @@
 import { Repository } from "typeorm";
 import { AppError } from "../../../shared/errors/AppError";
 import { Vacancy } from "../../vacancy/schema/Vacancy.schema";
+import { VacancySituation } from "../../vacancy/types/VacancyEnums";
 import {
   CreateApplicationData,
   IApplicationRepository,
   TransitionApplicationData,
 } from "../interfaces/IApplicationRepository";
 import { Application } from "../schema/Application.schema";
-import { ApplicationHistory } from "../schema/ApplicationHistory.schema";
-import {
-  ApplicationSituation,
-  canTransition,
-} from "../types/ApplicationEnums";
+import { ApplicationSituation } from "../types/ApplicationEnums";
 import { TransitionApplicationOutcome } from "../types/ApplicationTypes";
+import { writeApplicationTransition } from "./ApplicationTransitions";
 
 const UNIQUE_VIOLATION = "23505";
 
@@ -44,17 +42,36 @@ const ADVERTISER_RELATIONS = {
 export class ApplicationRepository implements IApplicationRepository {
   constructor(private repository: Repository<Application>) {}
 
-  async create(data: CreateApplicationData): Promise<Application> {
+  async create(data: CreateApplicationData): Promise<Application | null> {
     try {
-      const saved = await this.repository.save(
-        this.repository.create({
-          ...data,
-          situation: ApplicationSituation.UNDER_REVIEW,
-        }),
-      );
+      const savedId = await this.repository.manager.transaction(async (tm) => {
+        // Mesma ordem de locks das demais operações (vaga → candidatura).
+        // O encerramento da vaga trava esta mesma linha, então candidatura
+        // e encerramento nunca se intercalam: ou a candidatura entra antes
+        // e é cancelada pelo encerramento, ou ela vê a vaga já encerrada.
+        const vacancy = await tm.findOne(Vacancy, {
+          where: { id: data.vacancyId },
+          lock: { mode: "pessimistic_write" },
+        });
+
+        if (!vacancy || vacancy.situation !== VacancySituation.OPEN) {
+          return null;
+        }
+
+        const saved = await tm.save(
+          tm.create(Application, {
+            ...data,
+            situation: ApplicationSituation.UNDER_REVIEW,
+          }),
+        );
+
+        return saved.id;
+      });
+
+      if (savedId === null) return null;
 
       // Relê para trazer vaga, anunciante e histórico já carregados.
-      return (await this.findOwned(saved.id, data.studentId)) ?? saved;
+      return await this.findOwned(savedId, data.studentId);
     } catch (error) {
       rethrowDuplicateApplication(error);
     }
@@ -108,23 +125,34 @@ export class ApplicationRepository implements IApplicationRepository {
     data: TransitionApplicationData,
   ): Promise<TransitionApplicationOutcome> {
     return await this.repository.manager.transaction(async (tm) => {
-      // Trava a candidatura primeiro: o estado lido aqui é o que decide a
-      // transição, e nenhuma outra mudança pode passar entre a leitura e a
-      // gravação. Linhas são travadas sempre na mesma ordem (candidatura →
-      // vaga) para não haver ciclo de espera.
+      // Lock order: vaga → candidatura, em TODAS as operações que tocam as
+      // duas linhas (inclusive encerramento com cancelamento em lote). A
+      // leitura inicial serve só para descobrir a vaga; o estado da
+      // candidatura é relido depois do lock.
+      const located = await tm.findOne(Application, {
+        where: { id },
+        select: { id: true, vacancyId: true },
+      });
+
+      if (!located) return "not_found";
+
+      const vacancy = await tm.findOne(Vacancy, {
+        where: { id: located.vacancyId },
+        lock: { mode: "pessimistic_write" },
+      });
+
+      // A FK garante a vaga; o if existe só para o tipo.
+      if (!vacancy) return "not_found";
+
+      // Trava a candidatura depois da vaga: o estado lido aqui é o que
+      // decide a transição, e nenhuma outra mudança pode passar entre a
+      // leitura e a gravação.
       const current = await tm.findOne(Application, {
         where: { id },
         lock: { mode: "pessimistic_write" },
       });
 
       if (!current) return "not_found";
-
-      const vacancy = await tm.findOne(Vacancy, {
-        where: { id: current.vacancyId },
-      });
-
-      // A FK garante a vaga; o if existe só para o tipo.
-      if (!vacancy) return "not_found";
 
       // Posse fora do escopo = não existe (404 no service), não "proibida":
       // não confirmamos que aquele id é de outra pessoa/vaga.
@@ -141,24 +169,11 @@ export class ApplicationRepository implements IApplicationRepository {
         return "not_found";
       }
 
-      // RN-C6: a máquina de estados. Finais não têm saída; entrevista é
-      // obrigatória antes de aprovar.
-      if (!canTransition(current.situation, data.nextSituation)) {
-        return "invalid_transition";
-      }
-
       // RN-C7: aprovar além do número de posições não pode, inclusive sob
-      // concorrência. Travar a VAGA serializa todas as aprovações dela; a
-      // contagem só é feita depois do lock, então a segunda transação vê a
-      // aprovação que a primeira confirmou.
+      // concorrência. A vaga já está travada; a contagem só é feita depois
+      // do lock, então a segunda transação vê a aprovação que a primeira
+      // confirmou.
       if (data.nextSituation === ApplicationSituation.APPROVED) {
-        const lockedVacancy = await tm.findOne(Vacancy, {
-          where: { id: current.vacancyId },
-          lock: { mode: "pessimistic_write" },
-        });
-
-        if (!lockedVacancy) return "not_found";
-
         const approved = await tm.count(Application, {
           where: {
             vacancyId: current.vacancyId,
@@ -166,33 +181,20 @@ export class ApplicationRepository implements IApplicationRepository {
           },
         });
 
-        if (approved >= lockedVacancy.positions) {
+        if (approved >= vacancy.positions) {
           return "positions_filled";
         }
       }
 
-      await tm.update(
-        Application,
-        { id },
-        {
-          situation: data.nextSituation,
-          ...(data.note !== undefined ? { note: data.note } : {}),
-        },
-      );
-
-      // RNF07: a mudança e o registro de autor/data/observação entram na
-      // MESMA transação — não existe situação nova sem histórico.
-      await tm.insert(ApplicationHistory, {
-        applicationId: id,
-        previousSituation: current.situation,
-        newSituation: data.nextSituation,
-        changedBy: data.actor?.accountId ?? null,
-        changedByRole: data.actor?.role ?? null,
-        note: data.note ?? null,
-        changedAt: data.now,
+      // RN-C6: a máquina de estados fica no helper compartilhado; RNF07:
+      // a mudança e o registro de autor/data/observação entram na MESMA
+      // transação — não existe situação nova sem histórico.
+      return await writeApplicationTransition(tm, current, {
+        nextSituation: data.nextSituation,
+        note: data.note,
+        actor: data.actor,
+        now: data.now,
       });
-
-      return "updated";
     });
   }
 }
