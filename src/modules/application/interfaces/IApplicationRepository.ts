@@ -29,9 +29,13 @@ export type TransitionApplicationData = {
 };
 
 export interface IApplicationRepository {
+  // Trava a vaga e confere de novo que ela está aberta antes de inserir:
+  // sem isso, uma candidatura lida como "aberta" poderia ser gravada depois
+  // do encerramento, que já cancelou as candidaturas em andamento, e ficaria
+  // `em_analise` numa vaga encerrada. `null` = a vaga deixou de estar aberta.
   // Lança AppError 409 (RN-C5) se o par (vaga, candidato) já existir —
   // a checagem amigável do service tem janela; o UK não tem.
-  create(data: CreateApplicationData): Promise<Application>;
+  create(data: CreateApplicationData): Promise<Application | null>;
 
   // Candidaturas do próprio candidato, com vaga, anunciante e histórico.
   listByStudent(studentId: string): Promise<Application[]>;

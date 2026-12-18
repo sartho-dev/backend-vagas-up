@@ -343,33 +343,34 @@ export class VacancyService {
   // final e não reabre (RN-VG1) — para continuar contratando, publica-se
   // outra vaga, com novo pagamento (RN-VG3).
   //
-  // O cancelamento das candidaturas em andamento e o aviso aos candidatos
-  // (RN-VG2) ficam para a task 16, que cria a tabela.
+  // RN-VG2 / RN-C6: o encerramento cancela na mesma transação as
+  // candidaturas em andamento, com histórico de autor vazio = sistema. O
+  // aviso aos candidatos (notificação/e-mail) é da task 21/22.
   async closeOwnService(
     responsibleId: string,
     id: string,
   ): Promise<VacancyResult> {
     const advertiserId = await this.advertiserOf(responsibleId);
-    const vacancy = await this.ownedOrFail(id, advertiserId);
 
-    if (vacancy.situation === VacancySituation.CLOSED) {
-      throw new AppError("Vaga já encerrada", 409);
-    }
+    const outcome = await this.repository.closeOwn(
+      id,
+      advertiserId,
+      new Date(),
+    );
 
-    if (vacancy.situation === VacancySituation.DRAFT) {
-      throw new AppError("Rascunho não é encerrado, é excluído", 409);
-    }
-
-    const updated = await this.repository.transition(id, {
-      situation: VacancySituation.CLOSED,
-      closedAt: new Date(),
-    });
-
-    if (!updated) {
+    if (outcome.status === "not_found") {
       throw new AppError("Vaga não encontrada", 404);
     }
 
-    return toResult(updated);
+    if (outcome.status === "already_closed") {
+      throw new AppError("Vaga já encerrada", 409);
+    }
+
+    if (outcome.status === "draft") {
+      throw new AppError("Rascunho não é encerrado, é excluído", 409);
+    }
+
+    return toResult(outcome.vacancy);
   }
 
   // RN-VG6: vaga sem candidaturas pode ser excluída; com candidaturas, só

@@ -9,6 +9,7 @@ import { publicVacancyRoutes } from "./modules/vacancy/publicVacancyRoutes";
 import { vacancyRoutes } from "./modules/vacancy/vacancyRoutes";
 import { talentRoutes } from "./modules/talent/talentRoutes";
 import { publicStudentRoutes } from "./modules/student/publicStudentRoutes";
+import { reportRoutes } from "./modules/report/reportRoutes";
 import { Container } from "./shared/container";
 
 export default function routesMain(container: Container): Router {
@@ -26,6 +27,10 @@ export default function routesMain(container: Container): Router {
   // RF19: o mural público fica fora de `/api/v1/students`, cujo sub-router
   // `/me` aplica `authenticate` e `authorize(STUDENT)`.
   router.use("/api/v1/public/students", publicStudentRoutes(container));
+  // RF31: denúncia de vaga por qualquer usuário logado (candidato ou
+  // responsável). O router fica fora de `/vacancies`, exclusivo do
+  // responsável.
+  router.use("/api/v1/reports", reportRoutes(container));
   router.use("/api/v1/courses", courseRoutes(container));
   router.use("/api/v1/admin", adminRoutes(container));
 

@@ -79,7 +79,7 @@ Ao citar requisito, use o ID do SRS (RF10, RN-C3…). Ao nomear código, use a c
 | 17 | Candidaturas na visão do anunciante | RF26, RN-C8, RNF07 | 16 | **Fechada** (junto com a 16) |
 | 18 | Banco de talentos e contato | RF27, RN-C8, RN-C9 | 11, 16 | **Fechada** (notificação do contato → 21) |
 | 19 | Mural público de candidatos | RF19, RN-C9, RNF04 | 04, 09 | **Fechada** |
-| 20 | Denúncias | RF31, RN-V6 a RN-V8 | 13 | A fazer |
+| 20 | Denúncias | RF31, RN-V6 a RN-V8 | 13 | **Fechada** (notificação do resultado → 21; demais efeitos da desativação → 22) |
 | 21 | Notificações no site e por e-mail | RF35 | 06, 16 | A fazer |
 | 22 | Rotinas diárias: validade de 60 dias | RN-VG2, RN-VG7, RN-P4 | 13, 16 | A fazer (RN-VG7 inteira veio da 13) |
 | 23 | Exclusão de conta por anonimização | RF18, RN-L1 a RN-L6 | 16 | **Bloqueada** (D3, P5) |

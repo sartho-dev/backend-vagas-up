@@ -23,6 +23,16 @@ export type VacancyTransition = {
   closedAt?: Date | null;
 };
 
+// RF25 / RN-VG2: encerrar uma vaga do anunciante é uma transação única:
+// trava a vaga, confere a posse, e cancela as candidaturas em andamento com
+// histórico do sistema (changedBy nulo). O repositório devolve o que
+// aconteceu; o service escolhe o HTTP.
+export type CloseOwnVacancyOutcome =
+  | { status: "closed"; vacancy: Vacancy }
+  | { status: "not_found" }
+  | { status: "draft" }
+  | { status: "already_closed" };
+
 export type ListAwaitingPaymentOptions = {
   page: number;
   limit: number;
@@ -90,6 +100,16 @@ export interface IVacancyRepository {
   ): Promise<Vacancy | null>;
 
   transition(id: string, data: VacancyTransition): Promise<Vacancy | null>;
+
+  // RF25: encerra a vaga do anunciante e cancela as candidaturas em
+  // andamento na MESMA transação. A posse é filtro de banco (vaga de outro
+  // anunciante = not_found). Rascunho e vaga já encerrada não são
+  // transicionados.
+  closeOwn(
+    id: string,
+    advertiserId: string,
+    now: Date,
+  ): Promise<CloseOwnVacancyOutcome>;
 
   remove(id: string): Promise<void>;
 

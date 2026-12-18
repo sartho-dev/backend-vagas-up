@@ -132,6 +132,12 @@ export class ApplicationService {
       studentId,
     });
 
+    // A vaga foi encerrada ou suspensa entre a leitura acima e o lock do
+    // repositório.
+    if (!created) {
+      throw new AppError("Esta vaga não está aberta para candidaturas", 409);
+    }
+
     return toApplicationResult(created);
   }
 
