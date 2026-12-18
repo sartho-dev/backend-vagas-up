@@ -7,6 +7,7 @@ import { courseRoutes } from "./modules/course/courseRoutes";
 import { advertiserRoutes } from "./modules/advertiser/advertiserRoutes";
 import { publicVacancyRoutes } from "./modules/vacancy/publicVacancyRoutes";
 import { vacancyRoutes } from "./modules/vacancy/vacancyRoutes";
+import { talentRoutes } from "./modules/talent/talentRoutes";
 import { Container } from "./shared/container";
 
 export default function routesMain(container: Container): Router {
@@ -20,6 +21,7 @@ export default function routesMain(container: Container): Router {
   // `authorize(RESPONSIBLE)` daquele router e ela deixaria de ser pública.
   router.use("/api/v1/public/vacancies", publicVacancyRoutes(container));
   router.use("/api/v1/vacancies", vacancyRoutes(container));
+  router.use("/api/v1/talent", talentRoutes(container));
   router.use("/api/v1/courses", courseRoutes(container));
   router.use("/api/v1/admin", adminRoutes(container));
 

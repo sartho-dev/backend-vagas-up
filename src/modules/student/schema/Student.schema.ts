@@ -78,6 +78,12 @@ export class Student {
   @Column({ name: "bio", type: "text", nullable: true })
   bio: string | null;
 
+  // A coluna `search_vector` (tsvector GERADO, com índice GIN) existe no
+  // banco mas NÃO é mapeada aqui de propósito, como em `Vacancy`: o Postgres
+  // a calcula de `name`, `city` e `bio`, e qualquer escrita do TypeORM nela
+  // seria erro. A busca do banco de talentos (RF27) a referencia em SQL cru,
+  // no repositório.
+
   @Column({
     name: "linkedin_url",
     type: "varchar",

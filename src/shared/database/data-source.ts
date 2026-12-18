@@ -22,6 +22,7 @@ import { Payment } from "../../modules/payment/schema/Payment.schema";
 import { Vacancy } from "../../modules/vacancy/schema/Vacancy.schema";
 import { Application } from "../../modules/application/schema/Application.schema";
 import { ApplicationHistory } from "../../modules/application/schema/ApplicationHistory.schema";
+import { Contact } from "../../modules/talent/schema/Contact.schema";
 
 import { Init1790906306331 } from "./migrations/1790906306331-Init";
 import { Init1790966781806 } from "./migrations/1790966781806-Init";
@@ -39,6 +40,8 @@ import { Vacancies1792590388776 } from "./migrations/1792590388776-Vacancies";
 import { Payments1792606603699 } from "./migrations/1792606603699-Payments";
 import { PublicVacancySearch1793222775430 } from "./migrations/1793222775430-PublicVacancySearch";
 import { Applications1797605164016 } from "./migrations/1797605164016-Applications";
+import { TalentBankSearch1797611100000 } from "./migrations/1797611100000-TalentBankSearch";
+import { Contacts1797611200000 } from "./migrations/1797611200000-Contacts";
 
 // Define a pasta base dependendo do ambiente
 const baseDir = path.join(__dirname, "../../");
@@ -57,6 +60,7 @@ export const AppDataSource = new DataSource({
     Admin,
     Application,
     ApplicationHistory,
+    Contact,
     Course,
     Formation,
     Advertiser,
@@ -94,6 +98,8 @@ export const AppDataSource = new DataSource({
     Payments1792606603699,
     PublicVacancySearch1793222775430,
     Applications1797605164016,
+    TalentBankSearch1797611100000,
+    Contacts1797611200000,
   ],
 
   // Isso força o SSL necessário para o Google Cloud SQL
