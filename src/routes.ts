@@ -8,6 +8,7 @@ import { advertiserRoutes } from "./modules/advertiser/advertiserRoutes";
 import { publicVacancyRoutes } from "./modules/vacancy/publicVacancyRoutes";
 import { vacancyRoutes } from "./modules/vacancy/vacancyRoutes";
 import { talentRoutes } from "./modules/talent/talentRoutes";
+import { publicStudentRoutes } from "./modules/student/publicStudentRoutes";
 import { Container } from "./shared/container";
 
 export default function routesMain(container: Container): Router {
@@ -22,6 +23,9 @@ export default function routesMain(container: Container): Router {
   router.use("/api/v1/public/vacancies", publicVacancyRoutes(container));
   router.use("/api/v1/vacancies", vacancyRoutes(container));
   router.use("/api/v1/talent", talentRoutes(container));
+  // RF19: o mural público fica fora de `/api/v1/students`, cujo sub-router
+  // `/me` aplica `authenticate` e `authorize(STUDENT)`.
+  router.use("/api/v1/public/students", publicStudentRoutes(container));
   router.use("/api/v1/courses", courseRoutes(container));
   router.use("/api/v1/admin", adminRoutes(container));
 

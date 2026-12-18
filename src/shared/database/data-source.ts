@@ -42,6 +42,7 @@ import { PublicVacancySearch1793222775430 } from "./migrations/1793222775430-Pub
 import { Applications1797605164016 } from "./migrations/1797605164016-Applications";
 import { TalentBankSearch1797611100000 } from "./migrations/1797611100000-TalentBankSearch";
 import { Contacts1797611200000 } from "./migrations/1797611200000-Contacts";
+import { PublicMuralIndexes1797625500000 } from "./migrations/1797625500000-PublicMuralIndexes";
 
 // Define a pasta base dependendo do ambiente
 const baseDir = path.join(__dirname, "../../");
@@ -100,6 +101,7 @@ export const AppDataSource = new DataSource({
     Applications1797605164016,
     TalentBankSearch1797611100000,
     Contacts1797611200000,
+    PublicMuralIndexes1797625500000,
   ],
 
   // Isso força o SSL necessário para o Google Cloud SQL

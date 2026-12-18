@@ -1,6 +1,9 @@
 import { StudentController } from "../../modules/student/controller/StudentController";
 import { StudentRepository } from "../../modules/student/repository/StudentRepository";
 import { StudentService } from "../../modules/student/service/StudentService";
+import { PublicStudentRepository } from "../../modules/student/repository/PublicStudentRepository";
+import { PublicStudentService } from "../../modules/student/service/PublicStudentService";
+import { PublicStudentController } from "../../modules/student/controller/PublicStudentController";
 import { AppDataSource } from "../database/data-source";
 import { Student } from "../../modules/student/schema/Student.schema";
 import { Admin } from "../../modules/admin/schema/Admin.schema";
@@ -247,6 +250,15 @@ export function buildContainer(options: ContainerOptions = {}) {
     new PublicVacancyService(vacancyRepository),
   );
 
+  // Task 19: mural público de candidatos (RF19). Service/repositório
+  // separados do StudentService: este não tem identidade nem sessão, e o
+  // repositório só lê colunas resumidas.
+  const publicStudentController = new PublicStudentController(
+    new PublicStudentService(
+      new PublicStudentRepository(AppDataSource.getRepository(Student)),
+    ),
+  );
+
   // Task 16/17: candidaturas. O mesmo service atende candidato (RF15–RF17) e
   // anunciante (RF26), com escopos de posse diferentes.
   const applicationController = new ApplicationController(
@@ -307,6 +319,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     paymentController,
     pricingController,
     publicVacancyController,
+    publicStudentController,
     vacancyController,
     applicationController,
     talentController,
