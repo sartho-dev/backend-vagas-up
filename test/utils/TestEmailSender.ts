@@ -11,7 +11,25 @@ export type SentEmail = OutgoingEmail;
 export class TestEmailSender implements IEmailSender {
   readonly sent: SentEmail[] = [];
 
+  // Liga a falha para o PRÓXIMO envio: prova que erro de e-mail não desfaz a
+  // ação persistida (contato da task 18, base da RN de notificações da 21).
+  failNext = false;
+
+  // Opcional: roda ANTES de registrar o envio. Os testes usam para conferir
+  // o estado do banco no instante em que o e-mail sai (ex.: o contato já foi
+  // commitado quando o envio começa).
+  onSend?: (email: OutgoingEmail) => void | Promise<void>;
+
   async send(email: OutgoingEmail): Promise<void> {
+    if (this.failNext) {
+      this.failNext = false;
+      throw new Error("Falha simulada no envio de e-mail");
+    }
+
+    if (this.onSend) {
+      await this.onSend(email);
+    }
+
     this.sent.push(email);
   }
 
@@ -21,5 +39,7 @@ export class TestEmailSender implements IEmailSender {
 
   reset(): void {
     this.sent.length = 0;
+    this.failNext = false;
+    this.onSend = undefined;
   }
 }

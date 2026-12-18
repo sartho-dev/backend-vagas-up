@@ -71,6 +71,10 @@ import { Application } from "../../modules/application/schema/Application.schema
 import { ApplicationRepository } from "../../modules/application/repository/ApplicationRepository";
 import { ApplicationService } from "../../modules/application/service/ApplicationService";
 import { ApplicationController } from "../../modules/application/controller/ApplicationController";
+import { Contact } from "../../modules/talent/schema/Contact.schema";
+import { TalentRepository } from "../../modules/talent/repository/TalentRepository";
+import { TalentService } from "../../modules/talent/service/TalentService";
+import { TalentController } from "../../modules/talent/controller/TalentController";
 
 export type ContainerOptions = {
   passwordHasher?: IPasswordHasher;
@@ -255,6 +259,18 @@ export function buildContainer(options: ContainerOptions = {}) {
     ),
   );
 
+  // Task 18: banco de talentos e contato. A verificação do anunciante é
+  // conferida no service (RN-V5), não no `authorize` (que só distingue o
+  // perfil do responsável).
+  const talentController = new TalentController(
+    new TalentService(
+      new TalentRepository(AppDataSource.getRepository(Contact)),
+      responsibleRepository,
+      advertiserRepository,
+      emailSender,
+    ),
+  );
+
   const authController = new AuthController(authService);
   const authenticate = makeAuthenticate(authService);
 
@@ -293,6 +309,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     publicVacancyController,
     vacancyController,
     applicationController,
+    talentController,
     vacancyPriceService,
     settingService,
     authenticate,

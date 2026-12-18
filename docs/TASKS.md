@@ -77,7 +77,7 @@ Ao citar requisito, use o ID do SRS (RF10, RN-C3…). Ao nomear código, use a c
 | 15 | Busca e página pública da vaga | RF14, RNF04 | 13 | **Fechada** (RF42 parcial → 26) |
 | 16 | Candidatura | RF15, RF16, RF17, RN-C3 a RN-C7 | 09, 13 | **Fechada** (RN-VG9 conferida na candidatura) |
 | 17 | Candidaturas na visão do anunciante | RF26, RN-C8, RNF07 | 16 | **Fechada** (junto com a 16) |
-| 18 | Banco de talentos e contato | RF27, RN-C8, RN-C9 | 11, 16 | A fazer |
+| 18 | Banco de talentos e contato | RF27, RN-C8, RN-C9 | 11, 16 | **Fechada** (notificação do contato → 21) |
 | 19 | Mural público de candidatos | RF19, RN-C9, RNF04 | 04, 09 | A fazer |
 | 20 | Denúncias | RF31, RN-V6 a RN-V8 | 13 | A fazer |
 | 21 | Notificações no site e por e-mail | RF35 | 06, 16 | A fazer |
