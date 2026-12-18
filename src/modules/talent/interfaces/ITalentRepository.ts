@@ -10,9 +10,16 @@ import { SearchTalentOptions } from "../types/TalentTypes";
 
 export type CreateContactData = {
   advertiserId: string;
+  advertiserName: string;
   candidateId: string;
   sentBy: string;
   message: string;
+  now: Date;
+};
+
+export type CreateContactOutcome = {
+  contact: Contact;
+  notificationIds: string[];
 };
 
 export type TalentListRelations = {
@@ -46,5 +53,5 @@ export interface ITalentRepository {
 
   // RF27: grava o contato numa transação. É o ponto onde a notificação no
   // site (task 21) entra junto; o e-mail sai no service, depois do commit.
-  createContact(data: CreateContactData): Promise<Contact>;
+  createContact(data: CreateContactData): Promise<CreateContactOutcome>;
 }

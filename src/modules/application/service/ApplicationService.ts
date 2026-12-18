@@ -21,6 +21,7 @@ import {
   VacancySituation,
 } from "../../vacancy/types/VacancyEnums";
 import { AccountRole } from "../../auth/types/AccountRole";
+import { NotificationEmailDispatcher } from "../../notification/service/NotificationEmailDispatcher";
 import { IApplicationRepository } from "../interfaces/IApplicationRepository";
 import { Application } from "../schema/Application.schema";
 import { ApplicationHistory } from "../schema/ApplicationHistory.schema";
@@ -86,6 +87,8 @@ export class ApplicationService {
     private students: IStudentRepository,
     private formations: IFormationRepository,
     private responsibles: IResponsibleRepository,
+    // RF35: despacha os e-mails das notificações gravadas na transação.
+    private notifications: NotificationEmailDispatcher,
     // Relógio injetável: a RN-VG9 e os cortes de prazo dependem do
     // instante, e os testes precisam controlá-lo.
     private now: () => Date = () => new Date(),
@@ -130,15 +133,20 @@ export class ApplicationService {
     const created = await this.applications.create({
       vacancyId: vacancy.id,
       studentId,
+      now,
     });
 
     // A vaga foi encerrada ou suspensa entre a leitura acima e o lock do
     // repositório.
-    if (!created) {
+    if (created.status === "vacancy_not_open") {
       throw new AppError("Esta vaga não está aberta para candidaturas", 409);
     }
 
-    return toApplicationResult(created);
+    // Depois do commit: falha de e-mail não desfaz a candidatura nem a
+    // notificação no site (RF35).
+    await this.notifications.dispatch(created.notificationIds);
+
+    return toApplicationResult(created.application);
   }
 
   // RF17: acompanhar as próprias candidaturas.
@@ -174,16 +182,20 @@ export class ApplicationService {
       now: this.now(),
     });
 
-    if (outcome === "not_found") {
+    if (outcome.status === "not_found") {
       throw new AppError(NOT_FOUND, 404);
     }
 
-    if (outcome === "invalid_transition") {
+    // `positions_filled` só existe para aprovação; aqui o destino é sempre
+    // `cancelada`, então ele não ocorre — tratado como transição inválida.
+    if (outcome.status !== "updated") {
       throw new AppError(
         "Candidatura em situação final não pode ser cancelada",
         409,
       );
     }
+
+    await this.notifications.dispatch(outcome.notificationIds);
 
     const updated = await this.applications.findOwned(id, studentId);
 
@@ -261,23 +273,25 @@ export class ApplicationService {
       now: this.now(),
     });
 
-    if (outcome === "not_found") {
+    if (outcome.status === "not_found") {
       throw new AppError(NOT_FOUND, 404);
     }
 
-    if (outcome === "invalid_transition") {
+    if (outcome.status === "invalid_transition") {
       throw new AppError(
         "Mudança de situação inválida para esta candidatura",
         409,
       );
     }
 
-    if (outcome === "positions_filled") {
+    if (outcome.status === "positions_filled") {
       throw new AppError(
         "A vaga já atingiu o número máximo de candidatos aprovados",
         409,
       );
     }
+
+    await this.notifications.dispatch(outcome.notificationIds);
 
     const updated = await this.applications.findOwnedByVacancy(
       applicationId,

@@ -28,7 +28,7 @@ export type VacancyTransition = {
 // histórico do sistema (changedBy nulo). O repositório devolve o que
 // aconteceu; o service escolhe o HTTP.
 export type CloseOwnVacancyOutcome =
-  | { status: "closed"; vacancy: Vacancy }
+  | { status: "closed"; vacancy: Vacancy; notificationIds: string[] }
   | { status: "not_found" }
   | { status: "draft" }
   | { status: "already_closed" };

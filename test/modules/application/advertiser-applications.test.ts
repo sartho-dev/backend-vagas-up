@@ -808,7 +808,10 @@ describe("RN-C7 — limite de aprovados por número de posições", () => {
       }),
     ]);
 
-    expect(outcomes.sort()).toEqual(["positions_filled", "updated"]);
+    expect(outcomes.map((o) => o.status).sort()).toEqual([
+      "positions_filled",
+      "updated",
+    ]);
     expect(
       await ctx.dataSource.getRepository(Application).count({
         where: {

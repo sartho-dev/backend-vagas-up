@@ -16,6 +16,7 @@ import {
   VerificationMethod,
 } from "../types/AdvertiserEnums";
 import { CnpjLookupReport } from "@/shared/types/VerificationTypes";
+import { NotificationEmailDispatcher } from "../../notification/service/NotificationEmailDispatcher";
 import {
   // <- só o que o repositório recebe
   ListPendingVerificationOptions,
@@ -71,6 +72,8 @@ export class AdvertiserVerificationService {
     private advertisers: IAdvertiserRepository,
     private responsibles: IResponsibleRepository,
     private cnpj: ICnpjLookup,
+    // RF35: e-mail dos responsáveis após o commit da decisão.
+    private notifications: NotificationEmailDispatcher,
   ) {}
 
   private async advertiserOf(responsibleId: string): Promise<string> {
@@ -222,19 +225,22 @@ export class AdvertiserVerificationService {
       method: input.decision === "verify" ? input.method : null,
       reason: input.decision === "reject" ? input.reason : null,
       adminId,
+      now: new Date(),
     });
 
-    if (outcome === "not_found") {
+    if (outcome.status === "not_found") {
       throw new AppError("Anunciante não encontrado", 404);
     }
-    if (outcome === "already_verified") {
+    if (outcome.status === "already_verified") {
       throw new AppError("Anunciante já está verificado", 409);
     }
-    if (outcome === "already_rejected") {
+    if (outcome.status === "already_rejected") {
       throw new AppError(
         "Anunciante já foi recusado. Aguarde um novo pedido do responsável.",
         409,
       );
     }
+
+    await this.notifications.dispatch(outcome.notificationIds);
   }
 }

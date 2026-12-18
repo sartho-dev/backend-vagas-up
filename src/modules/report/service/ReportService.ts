@@ -1,6 +1,7 @@
 import { AppError } from "../../../shared/errors/AppError";
 import { IResponsibleRepository } from "../../advertiser/interfaces/IResponsibleRepository";
 import { AccountRole } from "../../auth/types/AccountRole";
+import { NotificationEmailDispatcher } from "../../notification/service/NotificationEmailDispatcher";
 import { IReportRepository } from "../interfaces/IReportRepository";
 import { Report } from "../schema/Report.schema";
 import {
@@ -49,6 +50,8 @@ export class ReportService {
   constructor(
     private reports: IReportRepository,
     private responsibles: IResponsibleRepository,
+    // RF35: e-mail do resultado, depois do commit do julgamento.
+    private notifications: NotificationEmailDispatcher,
     // Relógio injetável: o julgamento grava a data de resolução e o
     // encerramento, e os testes podem fixar o instante.
     private now: () => Date = () => new Date(),
@@ -145,6 +148,8 @@ export class ReportService {
         409,
       );
     }
+
+    await this.notifications.dispatch(outcome.notificationIds);
 
     return {
       vacancyId: outcome.vacancy.id,

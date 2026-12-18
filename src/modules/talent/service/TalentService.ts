@@ -1,8 +1,8 @@
 import { AppError } from "../../../shared/errors/AppError";
-import { IEmailSender } from "../../../shared/services/EmailSender";
 import { IAdvertiserRepository } from "../../advertiser/interfaces/IAdvertiserRepository";
 import { IResponsibleRepository } from "../../advertiser/interfaces/IResponsibleRepository";
 import { VerificationStatus } from "../../advertiser/types/AdvertiserEnums";
+import { NotificationEmailDispatcher } from "../../notification/service/NotificationEmailDispatcher";
 import { Formation } from "../../formation/schema/Formation.schema";
 import { Student } from "../../student/schema/Student.schema";
 import { StudentLanguage } from "../../student/schema/StudentLanguage.schema";
@@ -73,7 +73,9 @@ export class TalentService {
     private talent: ITalentRepository,
     private responsibles: IResponsibleRepository,
     private advertisers: IAdvertiserRepository,
-    private mailer: IEmailSender,
+    // RF35: o contato grava a notificação na transação e o service dispara
+    // o e-mail depois do commit.
+    private notifications: NotificationEmailDispatcher,
   ) {}
 
   // RN-V5: só anunciante VERIFICADO acessa o banco de talentos. A verificação
@@ -188,31 +190,20 @@ export class TalentService {
       throw new AppError(CANDIDATE_NOT_FOUND, 404);
     }
 
-    const contact = await this.talent.createContact({
+    const outcome = await this.talent.createContact({
       advertiserId: advertiser.id,
+      advertiserName: advertiser.displayName,
       candidateId: candidate.id,
       sentBy: responsibleId,
       message: input.message,
+      now: new Date(),
     });
 
     // Depois do commit do contato, e nunca antes: se o SMTP falhar, o
-    // registro do contato já está gravado e a resposta ainda é 201.
-    // TASK 21: quando a tabela `notifications` existir, é ela que garante
-    // que o candidato veja o contato mesmo com o e-mail fora do ar.
-    try {
-      await this.mailer.send({
-        to: candidate.email,
-        subject: "Mensagem de interesse de um anunciante",
-        body:
-          `${advertiser.displayName} tem interesse no seu perfil no Estagia CG.\n\n` +
-          `Mensagem:\n${contact.message}\n\n` +
-          "Acesse o site para ver o perfil do anunciante e responder.",
-      });
-    } catch {
-      // Falha de e-mail não desfaz o contato (TASK 21). Não há o que
-      // relançar aqui: o contato já está persistido.
-    }
+    // registro do contato e a notificação no site já estão gravados e a
+    // resposta ainda é 201.
+    await this.notifications.dispatch(outcome.notificationIds);
 
-    return toContactResult(contact);
+    return toContactResult(outcome.contact);
   }
 }

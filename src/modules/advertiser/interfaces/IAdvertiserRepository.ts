@@ -39,17 +39,20 @@ export type RequestVerificationOutcome =
   | "already_verified"
   | "already_pending";
 
+// RF35: a decisão grava as notificações dos responsáveis na mesma transação;
+// o service dispara os e-mails depois do commit.
 export type DecideVerificationOutcome =
-  | "decided"
-  | "not_found"
-  | "already_verified"
-  | "already_rejected";
+  | { status: "decided"; notificationIds: string[] }
+  | { status: "not_found" }
+  | { status: "already_verified" }
+  | { status: "already_rejected" };
 
 export type DecideVerificationInput = {
   decision: "verify" | "reject";
   method: VerificationMethod | null;
   reason: string | null;
   adminId: string;
+  now: Date;
 };
 
 export type ListPendingVerificationOptions = {

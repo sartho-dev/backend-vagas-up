@@ -628,7 +628,7 @@ describe("RF16/RF17 — cancelar e acompanhar candidaturas", () => {
       now: new Date(),
     });
 
-    expect(outcome).toBe("updated");
+    expect(outcome.status).toBe("updated");
 
     const detail = await ctx.request
       .get(`${APPLICATIONS}/${created.body.data.id}`)

@@ -1,6 +1,14 @@
 import { Repository } from "typeorm";
 import { Advertiser } from "../../advertiser/schema/Advertiser.schema";
+import { Responsible } from "../../advertiser/schema/Responsible.schema";
 import { AccountRole } from "../../auth/types/AccountRole";
+import {
+  reportResultForAdvertiserText,
+  reportResultForReporterText,
+  vacancyLink,
+} from "../../notification/NotificationMessages";
+import { createNotifications } from "../../notification/repository/createNotifications";
+import { NotificationType } from "../../notification/types/NotificationEnums";
 import { Vacancy } from "../../vacancy/schema/Vacancy.schema";
 import { VacancySituation } from "../../vacancy/types/VacancyEnums";
 import { closeVacancyWithApplications } from "../../vacancy/repository/closeVacancy";
@@ -160,18 +168,25 @@ export class ReportRepository implements IReportRepository {
         return { status: "vacancy_not_found" };
       }
 
-      const openReports = await tm.count(Report, {
+      const openReports = await tm.find(Report, {
         where: {
           vacancyId: vacancy.id,
           situation: ReportSituation.OPEN,
+        },
+        select: {
+          id: true,
+          reporterId: true,
+          reporterRole: true,
         },
       });
 
       // Duas pessoas julgando ao mesmo tempo: a segunda vê zero abertas
       // depois do lock da primeira e não sobrescreve a decisão.
-      if (openReports === 0) {
+      if (openReports.length === 0) {
         return { status: "no_open_reports" };
       }
+
+      let closeNotificationIds: string[] = [];
 
       if (data.decision === ReportDecision.UPHELD) {
         await tm.update(
@@ -185,8 +200,13 @@ export class ReportRepository implements IReportRepository {
         );
 
         // RN-V8: procedente encerra a vaga. O encerramento cancela as
-        // candidaturas em andamento com histórico de sistema (RN-C6/RNF07).
-        await closeVacancyWithApplications(tm, vacancy, data.now);
+        // candidaturas em andamento com histórico de sistema (RN-C6/RNF07)
+        // e avisa os candidatos afetados (RF35).
+        closeNotificationIds = await closeVacancyWithApplications(
+          tm,
+          vacancy,
+          data.now,
+        );
 
         // RN-V8: o admin decide, no mesmo julgamento, se também desativa o
         // anunciante. Os demais efeitos da desativação (RN-VG7) pertencem
@@ -231,10 +251,44 @@ export class ReportRepository implements IReportRepository {
         }
       }
 
-      // TASK 21: a notificação do resultado da denúncia (denunciante e,
-      // se for o caso, anunciante) entra NESTA transação, junto com a
-      // decisão; o e-mail sai no service depois do commit. A tabela
-      // `notifications` ainda não existe nesta task.
+      // RF35: resultado da denúncia avisa cada denunciante e, quando
+      // procedente, também os responsáveis ATIVOS do anunciante — sem
+      // jamais revelar quem denunciou. Tudo na mesma transação da decisão;
+      // o e-mail sai no service depois do commit.
+      const notificationItems = openReports.map((report) => ({
+        accountId: report.reporterId,
+        accountRole: report.reporterRole,
+        type: NotificationType.REPORT_RESULT,
+        text: reportResultForReporterText(
+          vacancy.title,
+          data.decision,
+        ),
+        link: vacancyLink(vacancy.id),
+      }));
+
+      if (data.decision === ReportDecision.UPHELD) {
+        const responsibles = await tm.find(Responsible, {
+          where: { advertiserId: vacancy.advertiserId, active: true },
+          select: { id: true },
+        });
+
+        notificationItems.push(
+          ...responsibles.map((responsible) => ({
+            accountId: responsible.id,
+            accountRole: AccountRole.RESPONSIBLE,
+            type: NotificationType.REPORT_RESULT,
+            text: reportResultForAdvertiserText(vacancy.title),
+            link: vacancyLink(vacancy.id),
+          })),
+        );
+      }
+
+      const notifications = await createNotifications(
+        tm,
+        notificationItems,
+        data.now,
+      );
+
       const updatedVacancy = await tm.findOneOrFail(Vacancy, {
         where: { id: vacancy.id },
       });
@@ -245,8 +299,12 @@ export class ReportRepository implements IReportRepository {
       return {
         status: "judged",
         vacancy: updatedVacancy,
-        resolvedReports: openReports,
+        resolvedReports: openReports.length,
         advertiserActive: advertiser?.active ?? false,
+        notificationIds: [
+          ...notifications.map((notification) => notification.id),
+          ...closeNotificationIds,
+        ],
       };
     });
   }

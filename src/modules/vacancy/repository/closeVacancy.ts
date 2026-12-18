@@ -2,6 +2,16 @@ import { EntityManager, In } from "typeorm";
 import { Application } from "../../application/schema/Application.schema";
 import { ApplicationSituation } from "../../application/types/ApplicationEnums";
 import { writeApplicationTransition } from "../../application/repository/ApplicationTransitions";
+import { AccountRole } from "../../auth/types/AccountRole";
+import {
+  applicationLink,
+  vacancyClosedApplicationText,
+} from "../../notification/NotificationMessages";
+import {
+  CreateNotificationData,
+  createNotifications,
+} from "../../notification/repository/createNotifications";
+import { NotificationType } from "../../notification/types/NotificationEnums";
 import { Vacancy } from "../schema/Vacancy.schema";
 import { VacancySituation } from "../types/VacancyEnums";
 
@@ -19,7 +29,7 @@ export async function closeVacancyWithApplications(
   tm: EntityManager,
   vacancy: Vacancy,
   now: Date,
-): Promise<void> {
+): Promise<string[]> {
   await tm.update(
     Vacancy,
     { id: vacancy.id },
@@ -39,6 +49,8 @@ export async function closeVacancyWithApplications(
     lock: { mode: "pessimistic_write" },
   });
 
+  const notifications: CreateNotificationData[] = [];
+
   for (const application of applications) {
     const outcome = await writeApplicationTransition(tm, application, {
       nextSituation: ApplicationSituation.CANCELLED,
@@ -54,9 +66,19 @@ export async function closeVacancyWithApplications(
         `Transição inválida ao cancelar candidatura ${application.id} no encerramento da vaga ${vacancy.id}`,
       );
     }
+
+    // RF35: o cancelamento automático é mudança de situação — o candidato
+    // recebe a mesma notificação de uma mudança feita pelo anunciante.
+    notifications.push({
+      accountId: application.studentId,
+      accountRole: AccountRole.STUDENT,
+      type: NotificationType.APPLICATION_STATUS,
+      text: vacancyClosedApplicationText(vacancy.title),
+      link: applicationLink(application.id),
+    });
   }
 
-  // TASK 21/22: a notificação no site / e-mail aos candidatos avisados do
-  // encerramento e do cancelamento automático entra NESTA transação, como
-  // ponto marcado (mesmo padrão da task 18). O e-mail sai depois do commit.
+  const saved = await createNotifications(tm, notifications, now);
+
+  return saved.map((notification) => notification.id);
 }

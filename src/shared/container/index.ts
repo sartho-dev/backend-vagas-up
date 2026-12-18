@@ -81,6 +81,11 @@ import { TalentController } from "../../modules/talent/controller/TalentControll
 import { Report } from "../../modules/report/schema/Report.schema";
 import { ReportRepository } from "../../modules/report/repository/ReportRepository";
 import { ReportService } from "../../modules/report/service/ReportService";
+import { Notification } from "../../modules/notification/schema/Notification.schema";
+import { NotificationRepository } from "../../modules/notification/repository/NotificationRepository";
+import { NotificationService } from "../../modules/notification/service/NotificationService";
+import { NotificationController } from "../../modules/notification/controller/NotificationController";
+import { NotificationEmailDispatcher } from "../../modules/notification/service/NotificationEmailDispatcher";
 import { ReportController } from "../../modules/report/controller/ReportController";
 
 export type ContainerOptions = {
@@ -103,6 +108,18 @@ export function buildContainer(options: ContainerOptions = {}) {
     (config.mail.host && config.mail.user
       ? new SmtpEmailSender()
       : new ConsoleEmailSender());
+
+  // Task 21 (RF35): os módulos gravam a notificação na transação da ação e
+  // entregam os ids a este despachante, que manda o e-mail depois do commit.
+  const notificationDispatcher = new NotificationEmailDispatcher(
+    AppDataSource,
+    emailSender,
+  );
+  const notificationController = new NotificationController(
+    new NotificationService(
+      new NotificationRepository(AppDataSource.getRepository(Notification)),
+    ),
+  );
 
   const cnpjLookup =
     options.cnpjLookup ??
@@ -181,6 +198,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     advertiserRepository,
     responsibleRepository,
     cnpjLookup,
+    notificationDispatcher,
   );
 
   const advertiserController = new AdvertiserController(
@@ -244,6 +262,7 @@ export function buildContainer(options: ContainerOptions = {}) {
       // conferir. Porta estreita (IPendingPaymentNotifier) para o módulo
       // de vagas não depender do de pagamento.
       paymentService,
+      notificationDispatcher,
     ),
   );
 
@@ -272,6 +291,7 @@ export function buildContainer(options: ContainerOptions = {}) {
       studentRepository,
       formationRepository,
       responsibleRepository,
+      notificationDispatcher,
     ),
   );
 
@@ -283,7 +303,7 @@ export function buildContainer(options: ContainerOptions = {}) {
       new TalentRepository(AppDataSource.getRepository(Contact)),
       responsibleRepository,
       advertiserRepository,
-      emailSender,
+      notificationDispatcher,
     ),
   );
 
@@ -294,6 +314,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     new ReportService(
       new ReportRepository(AppDataSource.getRepository(Report)),
       responsibleRepository,
+      notificationDispatcher,
     ),
   );
 
@@ -338,6 +359,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     applicationController,
     talentController,
     reportController,
+    notificationController,
     vacancyPriceService,
     settingService,
     authenticate,
