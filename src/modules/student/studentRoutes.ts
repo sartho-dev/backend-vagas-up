@@ -7,6 +7,7 @@ export function studentRoutes(container: Container): Router {
   const router = Router();
   const students = container.studentController;
   const formations = container.formationController;
+  const applications = container.applicationController;
 
   // RF10: cadastro é público.
   /**
@@ -210,6 +211,127 @@ export function studentRoutes(container: Container): Router {
    *       404: { $ref: "#/components/responses/NotFound" }
    */
   me.delete("/formations/:id", formations.deleteController.bind(formations));
+
+  // RF15–RF17: candidaturas do próprio candidato. Como as formações, tudo
+  // sob /me — o candidato vem da sessão, nunca da URL.
+  /**
+   * @swagger
+   * /api/v1/students/me/applications:
+   *   get:
+   *     tags: [Candidaturas]
+   *     summary: Acompanhar as próprias candidaturas (RF17)
+   *     description: >
+   *       Lista as candidaturas do candidato autenticado, com a situação, a
+   *       observação do anunciante e o histórico de mudanças (RNF07).
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       200: { description: Candidaturas do candidato }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { $ref: "#/components/responses/Forbidden" }
+   */
+  me.get("/applications", applications.listOwnController.bind(applications));
+  /**
+   * @swagger
+   * /api/v1/students/me/applications:
+   *   post:
+   *     tags: [Candidaturas]
+   *     summary: Candidatar-se a uma vaga (RF15)
+   *     description: >
+   *       O candidato manda só `vacancyId`. A vaga precisa estar **aberta** e
+   *       dentro dos prazos de validade e de candidatura (RN-VG2, RN-VG3).
+   *
+   *       - **RN-C3:** a escolaridade do candidato deve ser igual ou superior
+   *         à mínima da vaga.
+   *       - **RN-C4:** vaga de estágio exige formação em andamento; se a vaga
+   *         indicar curso, a formação deve ser nesse curso.
+   *       - **RN-VG9:** idade mínima legal por tipo (jovem aprendiz 14–24;
+   *         emprego/estágio a partir de 16; `requiresAdult` a partir de 18).
+   *       - **RN-C5:** uma única candidatura por vaga, mesmo após cancelar.
+   *         A violação devolve 409.
+   *
+   *       Falha de escolaridade, formação ou idade responde 403; vaga
+   *       fechada, vencida ou duplicidade responde 409.
+   *     security: [{ bearerAuth: [] }]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema: { $ref: "#/components/schemas/CreateApplication" }
+   *     responses:
+   *       201: { description: Candidatura criada em `em_analise` }
+   *       400: { $ref: "#/components/responses/BadRequest" }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403:
+   *         description: Candidato não atende à escolaridade, formação ou idade
+   *         content:
+   *           application/json:
+   *             schema: { $ref: "#/components/schemas/Error" }
+   *       404: { $ref: "#/components/responses/NotFound" }
+   *       409:
+   *         description: Vaga não está aberta/dentro do prazo, ou já se candidatou
+   *         content:
+   *           application/json:
+   *             schema: { $ref: "#/components/schemas/Error" }
+   */
+  me.post("/applications", applications.applyController.bind(applications));
+  /**
+   * @swagger
+   * /api/v1/students/me/applications/{id}:
+   *   get:
+   *     tags: [Candidaturas]
+   *     summary: Ver uma candidatura e seu histórico (RF17)
+   *     description: >
+   *       Devolve a situação atual, a observação do anunciante e todas as
+   *       mudanças registradas com autor e data (RNF07). Candidatura de outro
+   *       candidato responde **404**: a posse é filtro de banco.
+   *     security: [{ bearerAuth: [] }]
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema: { type: string, format: uuid }
+   *     responses:
+   *       200: { description: Candidatura }
+   *       400: { $ref: "#/components/responses/BadRequest" }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { $ref: "#/components/responses/Forbidden" }
+   *       404: { $ref: "#/components/responses/NotFound" }
+   */
+  me.get("/applications/:id", applications.getOwnController.bind(applications));
+  /**
+   * @swagger
+   * /api/v1/students/me/applications/{id}/cancel:
+   *   post:
+   *     tags: [Candidaturas]
+   *     summary: Cancelar a própria candidatura (RF16)
+   *     description: >
+   *       Só o candidato cancela, e só enquanto a candidatura não está em
+   *       situação final (**aprovada**, **rejeitada** ou **cancelada** —
+   *       RN-C6). A mudança para `cancelada` entra no histórico com o autor
+   *       (candidato) e a data (RNF07). Candidatura final responde 409; a
+   *       RN-C5 continua impedindo nova candidatura à mesma vaga.
+   *     security: [{ bearerAuth: [] }]
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema: { type: string, format: uuid }
+   *     responses:
+   *       200: { description: Candidatura cancelada }
+   *       400: { $ref: "#/components/responses/BadRequest" }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { $ref: "#/components/responses/Forbidden" }
+   *       404: { $ref: "#/components/responses/NotFound" }
+   *       409:
+   *         description: Candidatura já está em situação final
+   *         content:
+   *           application/json:
+   *             schema: { $ref: "#/components/schemas/Error" }
+   */
+  me.post(
+    "/applications/:id/cancel",
+    applications.cancelController.bind(applications),
+  );
 
   router.use("/me", me);
 

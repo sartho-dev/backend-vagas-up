@@ -25,14 +25,14 @@ function localDateParts(
 }
 
 // Idade completa em anos, com precisão de dia, no fuso informado.
-// Exportada para o teste conseguir injetar `now` e testar o dia exato
-// do aniversário que atinge a idade mínima.
-export function hasMinimumAge(
+// Exportada para a RN-VG9 (candidatura, task 16) comparar a idade do
+// candidato com os limites de cada tipo de vaga — jovem aprendiz (14 a 24),
+// emprego/estágio (a partir de 16) e vaga que exige maior de idade.
+export function ageInYears(
   birthDate: string,
-  minYears: number,
   now: Date,
   timeZone: string,
-): boolean {
+): number {
   const [birthYear, birthMonth, birthDay] = birthDate.split("-").map(Number);
   const today = localDateParts(now, timeZone);
 
@@ -44,5 +44,16 @@ export function hasMinimumAge(
     age -= 1;
   }
 
-  return age >= minYears;
+  return age;
+}
+
+// RN-C1: idade mínima no cadastro. Construída sobre ageInYears para a
+// contagem de anos viver num lugar só.
+export function hasMinimumAge(
+  birthDate: string,
+  minYears: number,
+  now: Date,
+  timeZone: string,
+): boolean {
+  return ageInYears(birthDate, now, timeZone) >= minYears;
 }

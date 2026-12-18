@@ -4,6 +4,8 @@ import { AppDataSource } from "@/shared/database/data-source";
 // idiomas, experiências, habilidades, certificações), então só as raízes
 // precisam ser listadas.
 const TABLES = [
+  "application_history",
+  "applications",
   "single_use_tokens",
   "payments",
   "vacancies",
