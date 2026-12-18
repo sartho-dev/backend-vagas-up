@@ -42,6 +42,10 @@ import {
   patchVacancySchema,
   submitVacancySchema,
 } from "../../modules/vacancy/validators/VacancyValidator";
+import {
+  createApplicationSchema,
+  updateApplicationSituationSchema,
+} from "../../modules/application/validators/ApplicationValidator";
 
 // Os corpos de requisição são GERADOS dos mesmos schemas Zod que validam.
 //
@@ -82,6 +86,10 @@ const requestSchemas = {
   CreateVacancy: createVacancySchema,
   PatchVacancy: patchVacancySchema,
   SubmitVacancy: submitVacancySchema,
+
+  // candidaturas
+  CreateApplication: createApplicationSchema,
+  UpdateApplicationSituation: updateApplicationSituationSchema,
 
   // pagamento
   ConfirmPayment: confirmPaymentSchema,

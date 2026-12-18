@@ -67,6 +67,10 @@ import {
   IPasswordHasher,
 } from "../services/PasswordHasher";
 import { ICnpjLookup, UnavailableCnpjLookup } from "../services/CnpjLookup";
+import { Application } from "../../modules/application/schema/Application.schema";
+import { ApplicationRepository } from "../../modules/application/repository/ApplicationRepository";
+import { ApplicationService } from "../../modules/application/service/ApplicationService";
+import { ApplicationController } from "../../modules/application/controller/ApplicationController";
 
 export type ContainerOptions = {
   passwordHasher?: IPasswordHasher;
@@ -153,10 +157,11 @@ export function buildContainer(options: ContainerOptions = {}) {
     ),
   );
 
+  const formationRepository = new FormationRepository(
+    AppDataSource.getRepository(Formation),
+  );
   const formationController = new FormationController(
-    new FormationService(
-      new FormationRepository(AppDataSource.getRepository(Formation)),
-    ),
+    new FormationService(formationRepository),
   );
 
   // Task 11: verificação compartilhada pelos dois atores. O service é o
@@ -238,6 +243,18 @@ export function buildContainer(options: ContainerOptions = {}) {
     new PublicVacancyService(vacancyRepository),
   );
 
+  // Task 16/17: candidaturas. O mesmo service atende candidato (RF15–RF17) e
+  // anunciante (RF26), com escopos de posse diferentes.
+  const applicationController = new ApplicationController(
+    new ApplicationService(
+      new ApplicationRepository(AppDataSource.getRepository(Application)),
+      vacancyRepository,
+      studentRepository,
+      formationRepository,
+      responsibleRepository,
+    ),
+  );
+
   const authController = new AuthController(authService);
   const authenticate = makeAuthenticate(authService);
 
@@ -275,6 +292,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     pricingController,
     publicVacancyController,
     vacancyController,
+    applicationController,
     vacancyPriceService,
     settingService,
     authenticate,
