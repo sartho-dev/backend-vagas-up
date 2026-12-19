@@ -82,3 +82,40 @@ export async function closeVacancyWithApplications(
 
   return saved.map((notification) => notification.id);
 }
+
+// Situações em que a vaga está "no ar" (ou fora dele só até o julgamento de
+// denúncia) e por isso ainda pode ser encerrada pela rotina ou pela
+// desativação do anunciante.
+export const LIVE_VACANCY_SITUATIONS = [
+  VacancySituation.OPEN,
+  VacancySituation.SUSPENDED,
+];
+
+// RN-VG7: anunciante desativado tem as vagas no ar encerradas, com as
+// candidaturas em andamento canceladas e os candidatos avisados. Chamado
+// dentro da transação da desativação. As vagas são travadas em ordem de id,
+// e cada uma segue a ordem vaga → candidaturas de closeVacancyWithApplications.
+export async function closeAdvertiserLiveVacancies(
+  tm: EntityManager,
+  advertiserId: string,
+  now: Date,
+): Promise<string[]> {
+  const vacancies = await tm.find(Vacancy, {
+    where: {
+      advertiserId,
+      situation: In(LIVE_VACANCY_SITUATIONS),
+    },
+    order: { id: "ASC" },
+    lock: { mode: "pessimistic_write" },
+  });
+
+  const notificationIds: string[] = [];
+
+  for (const vacancy of vacancies) {
+    notificationIds.push(
+      ...(await closeVacancyWithApplications(tm, vacancy, now)),
+    );
+  }
+
+  return notificationIds;
+}

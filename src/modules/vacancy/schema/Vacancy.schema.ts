@@ -202,6 +202,15 @@ export class Vacancy {
   @Column({ name: "closed_at", type: "timestamptz", nullable: true })
   closedAt: Date | null;
 
+  // RN-VG2: quando a rotina diária avisou o anunciante 7 dias e 1 dia antes
+  // do encerramento automático. Nulo = aviso ainda não enviado; preencher a
+  // coluna com UPDATE condicional é o que torna o aviso idempotente.
+  @Column({ name: "expiry_warned_7d_at", type: "timestamptz", nullable: true })
+  expiryWarned7dAt: Date | null;
+
+  @Column({ name: "expiry_warned_1d_at", type: "timestamptz", nullable: true })
+  expiryWarned1dAt: Date | null;
+
   @Column({ name: "created_at", type: "timestamptz", default: () => "now()" })
   createdAt: Date;
 

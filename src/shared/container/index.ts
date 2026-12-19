@@ -86,6 +86,8 @@ import { NotificationRepository } from "../../modules/notification/repository/No
 import { NotificationService } from "../../modules/notification/service/NotificationService";
 import { NotificationController } from "../../modules/notification/controller/NotificationController";
 import { NotificationEmailDispatcher } from "../../modules/notification/service/NotificationEmailDispatcher";
+import { VacancyMaintenanceRepository } from "../../modules/vacancy/maintenance/VacancyMaintenanceRepository";
+import { VacancyMaintenanceService } from "../../modules/vacancy/maintenance/VacancyMaintenanceService";
 import { ReportController } from "../../modules/report/controller/ReportController";
 
 export type ContainerOptions = {
@@ -318,6 +320,13 @@ export function buildContainer(options: ContainerOptions = {}) {
     ),
   );
 
+  // Task 22: rotina diária (RN-VG2, RN-VG7). Exposta no container para o
+  // agendador do main.ts e para o script `npm run jobs:daily`.
+  const vacancyMaintenanceService = new VacancyMaintenanceService(
+    new VacancyMaintenanceRepository(AppDataSource, config.timezone),
+    notificationDispatcher,
+  );
+
   const authController = new AuthController(authService);
   const authenticate = makeAuthenticate(authService);
 
@@ -360,6 +369,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     talentController,
     reportController,
     notificationController,
+    vacancyMaintenanceService,
     vacancyPriceService,
     settingService,
     authenticate,
