@@ -12,6 +12,7 @@ import { publicStudentRoutes } from "./modules/student/publicStudentRoutes";
 import { reportRoutes } from "./modules/report/reportRoutes";
 import { notificationRoutes } from "./modules/notification/notificationRoutes";
 import { infoRoutes } from "./modules/info/infoRoutes";
+import { publicSponsorshipRoutes } from "./modules/sponsorship/sponsorshipRoutes";
 import { Container } from "./shared/container";
 
 export default function routesMain(container: Container): Router {
@@ -30,6 +31,7 @@ export default function routesMain(container: Container): Router {
   // `/me` aplica `authenticate` e `authorize(STUDENT)`.
   router.use("/api/v1/public/students", publicStudentRoutes(container));
   // RF36 / RF40: Central de Segurança e "Anuncie aqui", sem login.
+  router.use("/api/v1/public/sponsorships", publicSponsorshipRoutes(container));
   router.use("/api/v1/public", infoRoutes(container));
   // RF31: denúncia de vaga por qualquer usuário logado (candidato ou
   // responsável). O router fica fora de `/vacancies`, exclusivo do

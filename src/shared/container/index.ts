@@ -90,6 +90,10 @@ import { VacancyMaintenanceRepository } from "../../modules/vacancy/maintenance/
 import { VacancyMaintenanceService } from "../../modules/vacancy/maintenance/VacancyMaintenanceService";
 import { InfoService } from "../../modules/info/service/InfoService";
 import { InfoController } from "../../modules/info/controller/InfoController";
+import { Sponsorship } from "../../modules/sponsorship/schema/Sponsorship.schema";
+import { SponsorshipRepository } from "../../modules/sponsorship/repository/SponsorshipRepository";
+import { SponsorshipService } from "../../modules/sponsorship/service/SponsorshipService";
+import { SponsorshipController } from "../../modules/sponsorship/controller/SponsorshipController";
 import { ReportController } from "../../modules/report/controller/ReportController";
 
 export type ContainerOptions = {
@@ -332,6 +336,14 @@ export function buildContainer(options: ContainerOptions = {}) {
   // Task 24: Central de Segurança e "Anuncie aqui" (RF36, RF40).
   const infoController = new InfoController(new InfoService(settingService));
 
+  // Task 25: patrocínios (RF38).
+  const sponsorshipController = new SponsorshipController(
+    new SponsorshipService(
+      new SponsorshipRepository(AppDataSource.getRepository(Sponsorship)),
+      config.timezone,
+    ),
+  );
+
   const authController = new AuthController(authService);
   const authenticate = makeAuthenticate(authService);
 
@@ -376,6 +388,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     notificationController,
     vacancyMaintenanceService,
     infoController,
+    sponsorshipController,
     vacancyPriceService,
     settingService,
     authenticate,
