@@ -1,4 +1,5 @@
 import { In, Repository } from "typeorm";
+import { AccountRole } from "../../auth/types/AccountRole";
 import { Formation } from "../../formation/schema/Formation.schema";
 import { ProfileVisibility } from "../../student/types/StudentEnums";
 import { Student } from "../../student/schema/Student.schema";
@@ -8,7 +9,14 @@ import { StudentLanguage } from "../../student/schema/StudentLanguage.schema";
 import { StudentPhone } from "../../student/schema/StudentPhone.schema";
 import { StudentSkill } from "../../student/schema/StudentSkill.schema";
 import {
+  advertiserContactText,
+  contactLink,
+} from "../../notification/NotificationMessages";
+import { createNotifications } from "../../notification/repository/createNotifications";
+import { NotificationType } from "../../notification/types/NotificationEnums";
+import {
   CreateContactData,
+  CreateContactOutcome,
   ITalentRepository,
   TalentListRelations,
   TalentProfileRelations,
@@ -171,7 +179,7 @@ export class TalentRepository implements ITalentRepository {
     return { ...list, phones, experiences, certifications };
   }
 
-  async createContact(data: CreateContactData): Promise<Contact> {
+  async createContact(data: CreateContactData): Promise<CreateContactOutcome> {
     return await this.repository.manager.transaction(async (tm) => {
       const saved = await tm.save(
         tm.create(Contact, {
@@ -182,12 +190,36 @@ export class TalentRepository implements ITalentRepository {
         }),
       );
 
-      // TASK 21: a notificação no site ("contato de anunciante") entra NESTA
+      // RF35: a notificação no site ("contato de anunciante") entra NESTA
       // transação, junto com o contato. O e-mail é enviado pelo service
       // somente depois que a transação confirma — e falha de e-mail não
       // desfaz nem o contato nem a notificação.
+      const notifications = await createNotifications(
+        tm,
+        [
+          {
+            accountId: data.candidateId,
+            accountRole: AccountRole.STUDENT,
+            type: NotificationType.ADVERTISER_CONTACT,
+            text: advertiserContactText(
+              data.advertiserName,
+              data.message,
+            ),
+            link: contactLink(),
+          },
+        ],
+        data.now,
+      );
 
-      return (await tm.findOne(Contact, { where: { id: saved.id } })) ?? saved;
+      const contact =
+        (await tm.findOne(Contact, { where: { id: saved.id } })) ?? saved;
+
+      return {
+        contact,
+        notificationIds: notifications.map(
+          (notification) => notification.id,
+        ),
+      };
     });
   }
 }

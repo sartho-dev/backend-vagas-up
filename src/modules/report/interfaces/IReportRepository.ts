@@ -46,6 +46,9 @@ export type JudgeReportsOutcome =
       vacancy: Vacancy;
       resolvedReports: number;
       advertiserActive: boolean;
+      // RF35: notificações gravadas na transação do julgamento; o service
+      // despacha os e-mails depois do commit.
+      notificationIds: string[];
     }
   | { status: "vacancy_not_found" }
   | { status: "no_open_reports" };

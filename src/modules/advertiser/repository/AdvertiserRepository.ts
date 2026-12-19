@@ -14,6 +14,13 @@ import {
 } from "../interfaces/IAdvertiserRepository";
 import { VerificationStatus } from "../types/AdvertiserEnums";
 import { AppError } from "../../../shared/errors/AppError";
+import { AccountRole } from "../../auth/types/AccountRole";
+import {
+  verificationLink,
+  verificationResultText,
+} from "../../notification/NotificationMessages";
+import { createNotifications } from "../../notification/repository/createNotifications";
+import { NotificationType } from "../../notification/types/NotificationEnums";
 
 // 23505 = unique_violation. Documento e e-mail têm constraint no banco; a
 // checagem prévia do service é só a resposta amigável, e esta tradução
@@ -201,14 +208,14 @@ export class AdvertiserRepository implements IAdvertiserRepository {
         lock: { mode: "pessimistic_write" },
       });
 
-      if (!current) return "not_found";
+      if (!current) return { status: "not_found" };
 
       // Segundo admin que clica perde: não sobrescreve a decisão do primeiro.
       if (current.verification === VerificationStatus.VERIFIED) {
-        return "already_verified";
+        return { status: "already_verified" };
       }
       if (current.verification === VerificationStatus.REJECTED) {
-        return "already_rejected";
+        return { status: "already_rejected" };
       }
 
       if (input.decision === "verify") {
@@ -218,7 +225,7 @@ export class AdvertiserRepository implements IAdvertiserRepository {
           {
             verification: VerificationStatus.VERIFIED,
             verifiedBy: input.adminId,
-            verifiedAt: new Date(),
+            verifiedAt: input.now,
             verificationMethod: input.method,
             rejectionReason: null,
           },
@@ -230,14 +237,42 @@ export class AdvertiserRepository implements IAdvertiserRepository {
           {
             verification: VerificationStatus.REJECTED,
             verifiedBy: input.adminId,
-            verifiedAt: new Date(),
+            verifiedAt: input.now,
             verificationMethod: null,
             rejectionReason: input.reason,
           },
         );
       }
 
-      return "decided";
+      // RF35: o resultado da verificação avisa os responsáveis ATIVOS do
+      // anunciante, na MESMA transação da decisão.
+      const responsibles = await tm.find(Responsible, {
+        where: { advertiserId: id, active: true },
+        select: { id: true },
+      });
+
+      const notifications = await createNotifications(
+        tm,
+        responsibles.map((responsible) => ({
+          accountId: responsible.id,
+          accountRole: AccountRole.RESPONSIBLE,
+          type: NotificationType.VERIFICATION_RESULT,
+          text: verificationResultText(
+            current.displayName,
+            input.decision,
+            input.reason,
+          ),
+          link: verificationLink(),
+        })),
+        input.now,
+      );
+
+      return {
+        status: "decided",
+        notificationIds: notifications.map(
+          (notification) => notification.id,
+        ),
+      };
     });
   }
 

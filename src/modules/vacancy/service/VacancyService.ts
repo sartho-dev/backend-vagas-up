@@ -8,6 +8,7 @@ import {
 import { SettingService } from "../../pricing/service/SettingService";
 import { SettingKey } from "../../pricing/types/PricingEnums";
 import { VacancyPriceService } from "../../pricing/service/VacancyPriceService";
+import { NotificationEmailDispatcher } from "../../notification/service/NotificationEmailDispatcher";
 import { IPendingPaymentNotifier } from "../interfaces/IPendingPaymentNotifier";
 import { IVacancyRepository } from "../interfaces/IVacancyRepository";
 import { Vacancy } from "../schema/Vacancy.schema";
@@ -82,6 +83,8 @@ export class VacancyService {
     private prices: VacancyPriceService,
     private settings: SettingService,
     private paymentNotifier: IPendingPaymentNotifier,
+    // RF35: e-mail das notificações gravadas no encerramento.
+    private notifications: NotificationEmailDispatcher,
   ) {}
 
   // A sessão identifica o RESPONSÁVEL; a vaga pertence ao anunciante dele.
@@ -344,8 +347,8 @@ export class VacancyService {
   // outra vaga, com novo pagamento (RN-VG3).
   //
   // RN-VG2 / RN-C6: o encerramento cancela na mesma transação as
-  // candidaturas em andamento, com histórico de autor vazio = sistema. O
-  // aviso aos candidatos (notificação/e-mail) é da task 21/22.
+  // candidaturas em andamento, com histórico de autor vazio = sistema.
+  // RF35: os candidatos afetados recebem notificação no site e e-mail.
   async closeOwnService(
     responsibleId: string,
     id: string,
@@ -369,6 +372,8 @@ export class VacancyService {
     if (outcome.status === "draft") {
       throw new AppError("Rascunho não é encerrado, é excluído", 409);
     }
+
+    await this.notifications.dispatch(outcome.notificationIds);
 
     return toResult(outcome.vacancy);
   }

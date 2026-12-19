@@ -152,13 +152,17 @@ export class VacancyRepository implements IVacancyRepository {
       // andamento são canceladas com histórico de sistema na MESMA
       // transação. A vaga já está travada — a ordem vaga → candidaturas
       // evita ciclo de espera.
-      await closeVacancyWithApplications(tm, vacancy, now);
+      const notificationIds = await closeVacancyWithApplications(
+        tm,
+        vacancy,
+        now,
+      );
 
       const updated = await tm.findOneOrFail(Vacancy, {
         where: { id: vacancy.id },
       });
 
-      return { status: "closed", vacancy: updated };
+      return { status: "closed", vacancy: updated, notificationIds };
     });
   }
 

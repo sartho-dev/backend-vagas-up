@@ -53,8 +53,10 @@ export type AdvertiserApplicationResult = {
 };
 
 // O repositório informa O QUE aconteceu; o service escolhe o status HTTP.
+// `notificationIds` são as notificações gravadas na MESMA transação; o
+// service as despacha por e-mail só depois do commit (RF35).
 export type TransitionApplicationOutcome =
-  | "updated"
-  | "not_found"
-  | "invalid_transition"
-  | "positions_filled";
+  | { status: "updated"; notificationIds: string[] }
+  | { status: "not_found" }
+  | { status: "invalid_transition" }
+  | { status: "positions_filled" };

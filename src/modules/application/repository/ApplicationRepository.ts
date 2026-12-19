@@ -1,9 +1,21 @@
 import { Repository } from "typeorm";
 import { AppError } from "../../../shared/errors/AppError";
+import { AccountRole } from "../../auth/types/AccountRole";
+import { Responsible } from "../../advertiser/schema/Responsible.schema";
+import { Student } from "../../student/schema/Student.schema";
+import {
+  applicationLink,
+  applicationStatusText,
+  newApplicationText,
+  vacancyApplicationsLink,
+} from "../../notification/NotificationMessages";
+import { createNotifications } from "../../notification/repository/createNotifications";
+import { NotificationType } from "../../notification/types/NotificationEnums";
 import { Vacancy } from "../../vacancy/schema/Vacancy.schema";
 import { VacancySituation } from "../../vacancy/types/VacancyEnums";
 import {
   CreateApplicationData,
+  CreateApplicationOutcome,
   IApplicationRepository,
   TransitionApplicationData,
 } from "../interfaces/IApplicationRepository";
@@ -42,9 +54,11 @@ const ADVERTISER_RELATIONS = {
 export class ApplicationRepository implements IApplicationRepository {
   constructor(private repository: Repository<Application>) {}
 
-  async create(data: CreateApplicationData): Promise<Application | null> {
+  async create(
+    data: CreateApplicationData,
+  ): Promise<CreateApplicationOutcome> {
     try {
-      const savedId = await this.repository.manager.transaction(async (tm) => {
+      const saved = await this.repository.manager.transaction(async (tm) => {
         // Mesma ordem de locks das demais operações (vaga → candidatura).
         // O encerramento da vaga trava esta mesma linha, então candidatura
         // e encerramento nunca se intercalam: ou a candidatura entra antes
@@ -58,20 +72,65 @@ export class ApplicationRepository implements IApplicationRepository {
           return null;
         }
 
-        const saved = await tm.save(
+        const application = await tm.save(
           tm.create(Application, {
-            ...data,
+            vacancyId: data.vacancyId,
+            studentId: data.studentId,
             situation: ApplicationSituation.UNDER_REVIEW,
           }),
         );
 
-        return saved.id;
+        // RF35: a nova candidatura avisa os responsáveis ATIVOS do
+        // anunciante, na mesma transação da candidatura.
+        const [responsibles, student] = await Promise.all([
+          tm.find(Responsible, {
+            where: { advertiserId: vacancy.advertiserId, active: true },
+            select: { id: true },
+          }),
+          tm.findOne(Student, {
+            where: { id: data.studentId },
+            select: { id: true, name: true },
+          }),
+        ]);
+
+        const notifications = await createNotifications(
+          tm,
+          responsibles.map((responsible) => ({
+            accountId: responsible.id,
+            accountRole: AccountRole.RESPONSIBLE,
+            type: NotificationType.NEW_APPLICATION,
+            text: newApplicationText(
+              student?.name ?? "Um candidato",
+              vacancy.title,
+            ),
+            link: vacancyApplicationsLink(vacancy.id),
+          })),
+          data.now,
+        );
+
+        return {
+          applicationId: application.id,
+          notificationIds: notifications.map((notification) => notification.id),
+        };
       });
 
-      if (savedId === null) return null;
+      if (saved === null) return { status: "vacancy_not_open" };
 
       // Relê para trazer vaga, anunciante e histórico já carregados.
-      return await this.findOwned(savedId, data.studentId);
+      const application = await this.findOwned(
+        saved.applicationId,
+        data.studentId,
+      );
+
+      if (!application) {
+        throw new Error("Candidatura recém-criada não encontrada");
+      }
+
+      return {
+        status: "created",
+        application,
+        notificationIds: saved.notificationIds,
+      };
     } catch (error) {
       rethrowDuplicateApplication(error);
     }
@@ -134,7 +193,7 @@ export class ApplicationRepository implements IApplicationRepository {
         select: { id: true, vacancyId: true },
       });
 
-      if (!located) return "not_found";
+      if (!located) return { status: "not_found" };
 
       const vacancy = await tm.findOne(Vacancy, {
         where: { id: located.vacancyId },
@@ -142,7 +201,7 @@ export class ApplicationRepository implements IApplicationRepository {
       });
 
       // A FK garante a vaga; o if existe só para o tipo.
-      if (!vacancy) return "not_found";
+      if (!vacancy) return { status: "not_found" };
 
       // Trava a candidatura depois da vaga: o estado lido aqui é o que
       // decide a transição, e nenhuma outra mudança pode passar entre a
@@ -152,21 +211,21 @@ export class ApplicationRepository implements IApplicationRepository {
         lock: { mode: "pessimistic_write" },
       });
 
-      if (!current) return "not_found";
+      if (!current) return { status: "not_found" };
 
       // Posse fora do escopo = não existe (404 no service), não "proibida":
       // não confirmamos que aquele id é de outra pessoa/vaga.
       if (data.studentId !== undefined && current.studentId !== data.studentId) {
-        return "not_found";
+        return { status: "not_found" };
       }
       if (
         data.advertiserId !== undefined &&
         vacancy.advertiserId !== data.advertiserId
       ) {
-        return "not_found";
+        return { status: "not_found" };
       }
       if (data.vacancyId !== undefined && current.vacancyId !== data.vacancyId) {
-        return "not_found";
+        return { status: "not_found" };
       }
 
       // RN-C7: aprovar além do número de posições não pode, inclusive sob
@@ -182,19 +241,49 @@ export class ApplicationRepository implements IApplicationRepository {
         });
 
         if (approved >= vacancy.positions) {
-          return "positions_filled";
+          return { status: "positions_filled" };
         }
       }
 
       // RN-C6: a máquina de estados fica no helper compartilhado; RNF07:
       // a mudança e o registro de autor/data/observação entram na MESMA
       // transação — não existe situação nova sem histórico.
-      return await writeApplicationTransition(tm, current, {
+      const outcome = await writeApplicationTransition(tm, current, {
         nextSituation: data.nextSituation,
         note: data.note,
         actor: data.actor,
         now: data.now,
       });
+
+      if (outcome !== "updated") {
+        return { status: "invalid_transition" };
+      }
+
+      // RF35: mudança feita pelo anunciante avisa o candidato. Cancelamento
+      // feito pelo próprio candidato não gera notificação para ele mesmo.
+      let notificationIds: string[] = [];
+
+      if (data.actor?.role === AccountRole.RESPONSIBLE) {
+        const notifications = await createNotifications(
+          tm,
+          [
+            {
+              accountId: current.studentId,
+              accountRole: AccountRole.STUDENT,
+              type: NotificationType.APPLICATION_STATUS,
+              text: applicationStatusText(
+                vacancy.title,
+                data.nextSituation,
+              ),
+              link: applicationLink(current.id),
+            },
+          ],
+          data.now,
+        );
+        notificationIds = notifications.map((notification) => notification.id);
+      }
+
+      return { status: "updated", notificationIds };
     });
   }
 }
