@@ -77,6 +77,7 @@ describe("RF14 — busca sem login", () => {
     const res = await ctx.request.get(SEARCH).expect(200);
 
     expect(res.body.data.scamWarning).toBe(SCAM_WARNING);
+    expect(res.body.data.safetyCenterUrl).toBe("/central-de-seguranca");
     expect(res.body.data.scamWarning).toMatch(
       /Nenhuma vaga legítima cobra taxa, curso ou material/,
     );

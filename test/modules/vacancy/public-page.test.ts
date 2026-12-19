@@ -231,6 +231,8 @@ describe("RF42 — a página da vaga", () => {
     });
     // RN-V6: em toda página de vaga, sempre.
     expect(res.body.data.scamWarning).toBe(SCAM_WARNING);
+    // RF36: link fixo da Central de Segurança na tela de cada vaga.
+    expect(res.body.data.safetyCenterUrl).toBe("/central-de-seguranca");
   });
 
   it("a página traz o texto completo, que a busca não devolve", async () => {
