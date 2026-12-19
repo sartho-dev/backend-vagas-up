@@ -337,12 +337,57 @@ Todas estão no [`.env.example`](.env.example). As que mudam por ambiente:
 
 ### Scripts
 
-| script | o que faz |
-|---|---|
-| `npm run migration:run` / `migration:revert` | aplica / desfaz a última migration |
-| `npm run seed:admin` | cria o primeiro administrador |
-| `npm run jobs:daily` | roda a rotina diária uma vez (para cron) |
-| `scripts/backup-db.sh` | backup do banco fora da VPS, com retenção de 30 dias |
+| desenvolvimento (TypeScript, `ts-node`) | produção (JS compilado, dentro da imagem) | o que faz |
+|---|---|---|
+| `npm run migration:run` / `migration:revert` | `npm run migration:run:prod` / `migration:revert:prod` | aplica / desfaz a última migration |
+| `npm run seed:admin` | `npm run seed:admin:prod` | cria o primeiro administrador |
+| `npm run jobs:daily` | `npm run jobs:daily:prod` | roda a rotina diária uma vez (para cron) |
+| `npm run dev` | `npm start` | sobe a API |
+| — | — | `scripts/backup-db.sh` (roda na VPS, fora do container): backup do banco fora da VPS, com retenção de 30 dias |
+
+A imagem de produção só leva o `dist/` e as dependências de produção, sem `src/` nem `ts-node`, por isso os scripts têm a versão `:prod`. O build de produção usa o `tsconfig.build.json` (só `src/`, saída em `dist/main.js`).
+
+### Deploy na VPS
+
+Arquivos: [`Dockerfile`](Dockerfile) (produção, multi-stage, roda sem root), [`docker-compose.prod.yml`](docker-compose.prod.yml) e [`deploy/Caddyfile.example`](deploy/Caddyfile.example). O `docker-compose.yml` e o `Dockerfile.dev` continuam sendo os de desenvolvimento.
+
+No compose de produção **o banco não publica porta** (só a API o alcança, pela rede interna) e a API publica a 3000 só em `127.0.0.1`: quem fala com a internet é o proxy reverso com HTTPS.
+
+Uma vez, na VPS (Ubuntu):
+
+```bash
+# 1. Docker e Caddy
+curl -fsSL https://get.docker.com | sh
+sudo apt install -y caddy
+# 2. Firewall: só SSH, HTTP e HTTPS
+sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable
+# 3. Código e configuração
+git clone <repositório> /opt/estagia && cd /opt/estagia
+cp .env.example .env   # preencha: senhas fortes, URLs https, SMTP, NODE_ENV=production
+```
+
+Com o DNS do domínio (registro A) apontando para o IP da VPS:
+
+```bash
+# 4. HTTPS: copie o exemplo, troque o domínio e recarregue
+sudo cp deploy/Caddyfile.example /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# 5. Sobe banco e API, aplica as migrations e cria o primeiro admin
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec api npm run migration:run:prod
+docker compose -f docker-compose.prod.yml exec -e ADMIN_NAME="Nome" -e ADMIN_EMAIL="admin@dominio" -e ADMIN_PASSWORD="..." api npm run seed:admin:prod
+```
+
+Depois, pelo painel ou pela API de admin, configure `pix_key` e `sponsorship_contact`, e agende o backup (seção abaixo).
+
+Para atualizar:
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec api npm run migration:run:prod
+```
+
+A rotina diária roda dentro da API; com uma instância só, não precisa de cron.
 
 ### HTTPS (RNF02)
 
