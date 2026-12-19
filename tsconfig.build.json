@@ -1,0 +1,15 @@
+{
+  // Build de produção: só o `src`, com saída plana em `dist/` (dist/main.js).
+  // O tsconfig.json da raiz continua valendo para o editor, o tsc --noEmit e
+  // o Vitest, que precisam enxergar `test/`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "types": ["node"],
+    "declaration": false,
+    "sourceMap": true
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "test"]
+}
