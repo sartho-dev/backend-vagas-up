@@ -11,7 +11,10 @@ import { createNotifications } from "../../notification/repository/createNotific
 import { NotificationType } from "../../notification/types/NotificationEnums";
 import { Vacancy } from "../../vacancy/schema/Vacancy.schema";
 import { VacancySituation } from "../../vacancy/types/VacancyEnums";
-import { closeVacancyWithApplications } from "../../vacancy/repository/closeVacancy";
+import {
+  closeAdvertiserLiveVacancies,
+  closeVacancyWithApplications,
+} from "../../vacancy/repository/closeVacancy";
 import {
   CreateReportData,
   CreateReportOutcome,
@@ -209,13 +212,23 @@ export class ReportRepository implements IReportRepository {
         );
 
         // RN-V8: o admin decide, no mesmo julgamento, se também desativa o
-        // anunciante. Os demais efeitos da desativação (RN-VG7) pertencem
-        // à task 22.
+        // anunciante.
         if (data.deactivateAdvertiser) {
           await tm.update(
             Advertiser,
             { id: vacancy.advertiserId },
             { active: false },
+          );
+
+          // RN-VG7: as demais vagas no ar do anunciante desativado também
+          // são encerradas agora, com as candidaturas canceladas e os
+          // candidatos avisados. A vaga julgada já está encerrada acima.
+          closeNotificationIds.push(
+            ...(await closeAdvertiserLiveVacancies(
+              tm,
+              vacancy.advertiserId,
+              data.now,
+            )),
           );
         }
       } else {

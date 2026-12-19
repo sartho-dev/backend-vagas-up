@@ -190,6 +190,28 @@ Decidido em 20/10/2026, o que resolve a pendência P7 do SRS; os R$ 20 / R$ 35 q
 - **As chaves de `settings` são um enum fechado** (`advertiser_community_url`, `sponsorship_contact`): tabela chave-valor sem lista de chaves vira lixo. Cada chave valida o próprio valor — o link da comunidade exige `https://`.
 - Não há rota pública de preço: o responsável vê o valor na tela de pagamento da vaga, que lê a cópia, não a tabela.
 
+### Rotina diária: validade das vagas
+
+A RN-VG2 encerra a vaga 60 dias depois da publicação, sem renovação. A rotina (`VacancyMaintenanceService.runDaily`) faz três coisas:
+
+1. **Encerra as vencidas** (abertas ou suspensas com `expires_at` no passado). As candidaturas em andamento viram `cancelada`, com histórico de autor vazio (sistema), e os candidatos recebem notificação e e-mail.
+2. **Encerra as vagas no ar de anunciante desativado** (RN-VG7). A denúncia procedente que desativa o anunciante já faz isso na hora; a rotina é a rede de segurança.
+3. **Avisa os responsáveis 7 dias e 1 dia antes** do encerramento. Se a rotina só rodar na véspera, sai só o aviso de 1 dia.
+
+É **idempotente**: cada vaga é uma transação que reconfere a condição depois do lock, e os avisos são marcados em `vacancies.expiry_warned_7d_at` / `expiry_warned_1d_at` com UPDATE condicional. Rodar duas vezes no mesmo dia (ou em duas instâncias) não repete nada.
+
+| variável | padrão | o que faz |
+|---|---|---|
+| `DAILY_JOBS_INTERVAL_MS` | `3600000` (1 h) | intervalo da rotina dentro do processo da API; `0` desliga |
+
+Por padrão ela roda dentro da API, ao subir e depois de hora em hora (rodar mais de uma vez por dia só antecipa o encerramento). Para usar cron externo, desligue com `DAILY_JOBS_INTERVAL_MS=0` e agende:
+
+```bash
+docker exec api_estagio_vagas npm run jobs:daily
+```
+
+O script sai com código 1 se alguma vaga falhou; as outras seguem normalmente.
+
 ## Documentação da API
 
 O Swagger fica em http://localhost:3001/api-docs e cobre as 40 operações da API.

@@ -57,4 +57,11 @@ export const config = {
   },
 
   sentryDsn: process.env.SENTRY_DSN || "",
+
+  // Task 22: intervalo da rotina diária dentro do processo da API. 0 desliga
+  // (use o cron com `npm run jobs:daily`). Nos testes fica sempre desligada.
+  dailyJobsIntervalMs:
+    process.env.NODE_ENV === "test"
+      ? 0
+      : Number(process.env.DAILY_JOBS_INTERVAL_MS ?? 3_600_000),
 };

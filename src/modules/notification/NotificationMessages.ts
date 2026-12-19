@@ -91,3 +91,27 @@ export function verificationLink(): string {
 export function vacancyLink(vacancyId: string): string {
   return `/vagas/${vacancyId}`;
 }
+
+// RN-VG2: aviso de encerramento automático. A data vai no fuso de negócio,
+// que é o que o anunciante enxerga no painel.
+export function vacancyExpiringText(
+  vacancyTitle: string,
+  daysLeft: 7 | 1,
+  expiresAt: Date,
+  timeZone: string,
+): string {
+  const when = new Intl.DateTimeFormat("pt-BR", {
+    timeZone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(expiresAt);
+  const prazo = daysLeft === 1 ? "amanhã" : "em 7 dias";
+
+  return (
+    `A vaga "${vacancyTitle}" será encerrada automaticamente ${prazo} ` +
+    `(${when}). Conclua o processo seletivo até lá; não há renovação.`
+  );
+}
