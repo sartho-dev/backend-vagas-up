@@ -6,6 +6,7 @@ import {
 } from "../interfaces/IVacancyRepository";
 import { Vacancy } from "../schema/Vacancy.schema";
 import { WORK_HOURS_UNIT } from "../types/VacancyEnums";
+import { SAFETY_CENTER_PATH } from "../../info/InfoContent";
 import {
   PublicVacancyDetail,
   PublicVacancySummary,
@@ -74,19 +75,30 @@ export class PublicVacancyService {
       // página de vaga, e a página de resultados é uma delas; repeti-lo
       // dentro de cada um dos 20 itens só engordaria o corpo.
       scamWarning: SCAM_WARNING,
+      // RF36: link fixo da Central de Segurança em toda página de vaga.
+      safetyCenterUrl: SAFETY_CENTER_PATH,
     };
   }
 
   // RF42: a página da vaga, encontrada pelo endereço legível.
   async getBySlugService(
     slug: string,
-  ): Promise<{ vacancy: PublicVacancyDetail; scamWarning: string }> {
+  ): Promise<{
+    vacancy: PublicVacancyDetail;
+    scamWarning: string;
+    safetyCenterUrl: string;
+  }> {
     const vacancy = await this.repository.findPublicBySlug(slug, new Date());
 
     if (!vacancy) {
       throw new AppError("Vaga não encontrada", 404);
     }
 
-    return { vacancy: toDetail(vacancy), scamWarning: SCAM_WARNING };
+    return {
+      vacancy: toDetail(vacancy),
+      scamWarning: SCAM_WARNING,
+      // RF36: link fixo da Central de Segurança na tela de cada vaga.
+      safetyCenterUrl: SAFETY_CENTER_PATH,
+    };
   }
 }

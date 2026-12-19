@@ -88,6 +88,8 @@ import { NotificationController } from "../../modules/notification/controller/No
 import { NotificationEmailDispatcher } from "../../modules/notification/service/NotificationEmailDispatcher";
 import { VacancyMaintenanceRepository } from "../../modules/vacancy/maintenance/VacancyMaintenanceRepository";
 import { VacancyMaintenanceService } from "../../modules/vacancy/maintenance/VacancyMaintenanceService";
+import { InfoService } from "../../modules/info/service/InfoService";
+import { InfoController } from "../../modules/info/controller/InfoController";
 import { ReportController } from "../../modules/report/controller/ReportController";
 
 export type ContainerOptions = {
@@ -327,6 +329,9 @@ export function buildContainer(options: ContainerOptions = {}) {
     notificationDispatcher,
   );
 
+  // Task 24: Central de Segurança e "Anuncie aqui" (RF36, RF40).
+  const infoController = new InfoController(new InfoService(settingService));
+
   const authController = new AuthController(authService);
   const authenticate = makeAuthenticate(authService);
 
@@ -370,6 +375,7 @@ export function buildContainer(options: ContainerOptions = {}) {
     reportController,
     notificationController,
     vacancyMaintenanceService,
+    infoController,
     vacancyPriceService,
     settingService,
     authenticate,
