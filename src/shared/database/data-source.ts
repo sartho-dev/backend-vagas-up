@@ -6,6 +6,8 @@ import { config } from "../config";
 import { Admin } from "../../modules/admin/schema/Admin.schema";
 import { Course } from "../../modules/course/schema/Course.schema";
 import { Formation } from "../../modules/formation/schema/Formation.schema";
+import { Advertiser } from "../../modules/advertiser/schema/Advertiser.schema";
+import { Responsible } from "../../modules/advertiser/schema/Responsible.schema";
 import { Session } from "../../modules/auth/schema/Session.schema";
 import { SingleUseToken } from "../../modules/auth/schema/SingleUseToken.schema";
 import { Student } from "../../modules/student/schema/Student.schema";
@@ -14,6 +16,17 @@ import { StudentExperience } from "../../modules/student/schema/StudentExperienc
 import { StudentLanguage } from "../../modules/student/schema/StudentLanguage.schema";
 import { StudentPhone } from "../../modules/student/schema/StudentPhone.schema";
 import { StudentSkill } from "../../modules/student/schema/StudentSkill.schema";
+import { VacancyPrice } from "../../modules/pricing/schema/VacancyPrice.schema";
+import { Setting } from "../../modules/pricing/schema/Setting.schema";
+import { Payment } from "../../modules/payment/schema/Payment.schema";
+import { Vacancy } from "../../modules/vacancy/schema/Vacancy.schema";
+import { Application } from "../../modules/application/schema/Application.schema";
+import { ApplicationHistory } from "../../modules/application/schema/ApplicationHistory.schema";
+import { Contact } from "../../modules/talent/schema/Contact.schema";
+import { Report } from "../../modules/report/schema/Report.schema";
+import { Notification } from "../../modules/notification/schema/Notification.schema";
+import { Sponsorship } from "../../modules/sponsorship/schema/Sponsorship.schema";
+import { AccessOriginStat } from "../../modules/origin/schema/AccessOriginStat.schema";
 
 import { Init1790906306331 } from "./migrations/1790906306331-Init";
 import { Init1790966781806 } from "./migrations/1790966781806-Init";
@@ -24,6 +37,22 @@ import { CandidateProfileV491792257488337 } from "./migrations/1792257488337-Can
 import { SingleUseTokens1792270518043 } from "./migrations/1792270518043-SingleUseTokens";
 import { Courses1792413012797 } from "./migrations/1792413012797-Courses";
 import { Formations1792413953262 } from "./migrations/1792413953262-Formations";
+import { Advertisers1792415961678 } from "./migrations/1792415961678-Advertisers";
+import { AdvertiserVerification1792536962495 } from "./migrations/1792536962495-AdvertiserVerification";
+import { VacancyPricesAndSettings1792548594503 } from "./migrations/1792548594503-VacancyPricesAndSettings";
+import { Vacancies1792590388776 } from "./migrations/1792590388776-Vacancies";
+import { Payments1792606603699 } from "./migrations/1792606603699-Payments";
+import { PublicVacancySearch1793222775430 } from "./migrations/1793222775430-PublicVacancySearch";
+import { Applications1797605164016 } from "./migrations/1797605164016-Applications";
+import { TalentBankSearch1797611100000 } from "./migrations/1797611100000-TalentBankSearch";
+import { Contacts1797611200000 } from "./migrations/1797611200000-Contacts";
+import { PublicMuralIndexes1797625500000 } from "./migrations/1797625500000-PublicMuralIndexes";
+import { Reports1797625600000 } from "./migrations/1797625600000-Reports";
+import { Notifications1797630000000 } from "./migrations/1797630000000-Notifications";
+import { VacancyExpiryWarnings1797640000000 } from "./migrations/1797640000000-VacancyExpiryWarnings";
+import { Sponsorships1797650000000 } from "./migrations/1797650000000-Sponsorships";
+import { AccessOriginStats1797660000000 } from "./migrations/1797660000000-AccessOriginStats";
+import { SponsorshipsUpdatedBy1797670000000 } from "./migrations/1797670000000-SponsorshipsUpdatedBy";
 
 // Define a pasta base dependendo do ambiente
 const baseDir = path.join(__dirname, "../../");
@@ -40,9 +69,20 @@ export const AppDataSource = new DataSource({
   // Usa o path.join para garantir que ele ache os arquivos, não importa a subpasta
   entities: [
     Admin,
+    Application,
+    ApplicationHistory,
+    Contact,
     Course,
     Formation,
+    Advertiser,
+    Payment,
+    Report,
+    Notification,
+    Sponsorship,
+    AccessOriginStat,
+    Responsible,
     Session,
+    Setting,
     SingleUseToken,
     Student,
     StudentCertification,
@@ -50,6 +90,8 @@ export const AppDataSource = new DataSource({
     StudentLanguage,
     StudentPhone,
     StudentSkill,
+    Vacancy,
+    VacancyPrice,
   ],
   // Importadas estaticamente, nao por glob: sob o Vitest o TypeORM faria
   // require() nos .ts e o Node nao os parseia. A ordem e por timestamp.
@@ -64,6 +106,22 @@ export const AppDataSource = new DataSource({
     SingleUseTokens1792270518043,
     Courses1792413012797,
     Formations1792413953262,
+    Advertisers1792415961678,
+    AdvertiserVerification1792536962495,
+    VacancyPricesAndSettings1792548594503,
+    Vacancies1792590388776,
+    Payments1792606603699,
+    PublicVacancySearch1793222775430,
+    Applications1797605164016,
+    TalentBankSearch1797611100000,
+    Contacts1797611200000,
+    PublicMuralIndexes1797625500000,
+    Reports1797625600000,
+    Notifications1797630000000,
+    VacancyExpiryWarnings1797640000000,
+    Sponsorships1797650000000,
+    AccessOriginStats1797660000000,
+    SponsorshipsUpdatedBy1797670000000,
   ],
 
   // Isso força o SSL necessário para o Google Cloud SQL

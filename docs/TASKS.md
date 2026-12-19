@@ -69,24 +69,24 @@ Ao citar requisito, use o ID do SRS (RF10, RN-C3…). Ao nomear código, use a c
 | 08 | Cursos | RF33 | 02 | **Fechada** |
 | 09 | Formações do candidato | RF11, RN-C2, RN-C4 | 04, 08 | **Fechada** |
 | S1 | Swagger gerado do Zod | — | 09 | **Fechada** |
-| 10 | Anunciante e responsável | RF20, RF22, RF23, RN-VG8 | 06, 07 | A fazer |
-| 11 | Verificação de anunciantes | RF21, RF30, RN-V1 a RN-V5 | 10 | A fazer |
-| 12 | Preço de vagas e configuração | RF39, RF40, RN-P8 | 02 | A fazer |
-| 13 | Vagas: rascunho, revisão e publicação | RF24, RF25, RF29, RN-VG1 a RN-VG9, RN-P5 | 10, 12 | A fazer |
-| 14 | Pagamento por vaga (PIX) | RF28, RF37, RN-P1 a RN-P7 | 13 | A fazer |
-| 15 | Busca e página pública da vaga | RF14, RNF04 | 13 | A fazer |
-| 16 | Candidatura | RF15, RF16, RF17, RN-C3 a RN-C7 | 09, 13 | A fazer |
-| 17 | Candidaturas na visão do anunciante | RF26, RN-C8, RNF07 | 16 | A fazer |
-| 18 | Banco de talentos e contato | RF27, RN-C8, RN-C9 | 11, 16 | A fazer |
-| 19 | Mural público de candidatos | RF19, RN-C9, RNF04 | 04, 09 | A fazer |
-| 20 | Denúncias | RF31, RN-V6 a RN-V8 | 13 | A fazer |
-| 21 | Notificações no site e por e-mail | RF35 | 06, 16 | A fazer |
-| 22 | Rotinas diárias: validade de 60 dias | RN-VG2, RN-VG7, RN-P4 | 13, 16 | A fazer |
+| 10 | Anunciante e responsável | RF20, RF22, RF23, RN-VG8 | 06, 07 | **Fechada** |
+| 11 | Verificação de anunciantes | RF21, RF30, RN-V1 a RN-V5 | 10 | **Fechada** (RN-V3a/V4/V5 → 13) |
+| 12 | Preço de vagas e configuração | RF39, RF40, RN-P8 | 02 | **Fechada** (P7 resolvida) |
+| 13 | Vagas: rascunho, revisão e publicação | RF24, RF25, RF29, RN-VG1 a RN-VG9, RN-P5 | 10, 12 | **Fechada** (RN-VG6/VG7 → 16 e 22) |
+| 14 | Pagamento por vaga (PIX) | RF28, RF37, RN-P1 a RN-P7 | 13 | **Fechada** (P8 segue aberta) |
+| 15 | Busca e página pública da vaga | RF14, RNF04 | 13 | **Fechada** (RF42 parcial → 26) |
+| 16 | Candidatura | RF15, RF16, RF17, RN-C3 a RN-C7 | 09, 13 | **Fechada** (RN-VG9 conferida na candidatura) |
+| 17 | Candidaturas na visão do anunciante | RF26, RN-C8, RNF07 | 16 | **Fechada** (junto com a 16) |
+| 18 | Banco de talentos e contato | RF27, RN-C8, RN-C9 | 11, 16 | **Fechada** (notificação do contato → 21) |
+| 19 | Mural público de candidatos | RF19, RN-C9, RNF04 | 04, 09 | **Fechada** |
+| 20 | Denúncias | RF31, RN-V6 a RN-V8 | 13 | **Fechada** (notificação do resultado → 21; demais efeitos da desativação → 22) |
+| 21 | Notificações no site e por e-mail | RF35 | 06, 16 | **Fechada** |
+| 22 | Rotinas diárias: validade de 60 dias | RN-VG2, RN-VG7, RN-P4 | 13, 16 | **Fechada** |
 | 23 | Exclusão de conta por anonimização | RF18, RN-L1 a RN-L6 | 16 | **Bloqueada** (D3, P5) |
-| 24 | Central de Segurança e páginas públicas | RF36, RF40 | 12 | A fazer |
-| 25 | Patrocínios | RF38 | 12 | A fazer |
-| 26 | Compartilhamento e origem de acesso | RF42, RF43 | 15 | A fazer |
-| 27 | Documentação e entrega | RNF02, RNF05 | todas | A fazer |
+| 24 | Central de Segurança e páginas públicas | RF36, RF40 | 12 | **Fechada** |
+| 25 | Patrocínios | RF38 | 12 | **Fechada** |
+| 26 | Compartilhamento e origem de acesso | RF42, RF43 | 15 | **Fechada** (arte em SVG; PNG no navegador) |
+| 27 | Documentação e entrega | RNF02, RNF05 | todas | **Fechada** (envio do backup depende do rclone configurado na VPS) |
 
 **Ondas sugeridas**
 1. **Base de contas** — 03, 04, 05, 06, 07. ← *onda atual*
@@ -103,7 +103,7 @@ Além das pendências P4 a P9 do SRS (seção 9.2), o próprio documento tem tr�
 
 | ID | Questão | Trava | Observação |
 |----|---------|-------|------------|
-| **D1** | **Tabela única de usuários?** A v4.9 (seção 6) unifica todos os perfis numa `USUARIO`, para resolver o e-mail único e dar FK real à sessão. O código tem `students` e `admins` separados, com `EmailRegistry` resolvendo a unicidade e `sessions.account_id` polimórfico (sem FK, contra a RNF06). | 04, 10 | Manter separado custa a FK da sessão; unificar custa migrar os dois módulos existentes. Decidir **antes** da task 10, quando o terceiro perfil entra. |
+| ~~**D1**~~ | ~~Tabela única de usuários?~~ **Resolvida em 18/10/2026: perfis seguem separados.** | — | Medido antes de decidir: a abstração `IAuthAccountProvider` absorveu o terceiro perfil a baixo custo (um arquivo de provider, uma linha no `EmailRegistry`, dois registros no container) — a estimativa anterior de "multiplica em três lugares" estava **errada**. **Dívida aceita:** `sessions.account_id` e `single_use_tokens.account_id` seguem sem FK, contra a RNF06. Reavaliar se um quarto perfil aparecer. |
 | ~~**D2**~~ | ~~Idade mínima: 14 ou 16?~~ **Resolvida em 17/10/2026: 14 anos (RN-C1).** | — | `MIN_AGE_YEARS = 14`. **A história de usuário da seção 7 do SRS ficou desatualizada** ("menor de 16 recusado") e precisa ser corrigida no documento. A P4 (conferência jurídica) segue aberta; mudar é uma linha. |
 | ~~**D3**~~ | ~~O admin vê o CPF completo?~~ **Resolvida em 17/10/2026: sim, Anexo A.** | — | `maskCpf` saiu da listagem do admin. O helper continua e passa a ser a trava do **anunciante** (RNF03) nas tasks 17 e 18; tem teste de unidade para não apodrecer sem uso. |
 
@@ -375,6 +375,18 @@ Recuperação de senha, convite de responsável e troca de e-mail dependem de en
 
 # TASK 10: Anunciante e responsável
 
+> **Status: fechada (18/10/2026).** 30 testes novos; suíte em 168. Swagger em 31 operações.
+>
+> Entregue: tabelas `advertisers` e `responsibles`, cadastro conjunto em transação (RF20), convite por e-mail com link de 72 h (RF22), edição com reset de verificação (RF23), RN-VG8 com lock, e o perfil `RESPONSIBLE` plugado em login, bloqueio por tentativas, recuperação de senha e troca de e-mail — só por implementar `IAuthAccountProvider`.
+>
+> **D1 resolvida aqui.** Medi antes de decidir e minha estimativa anterior estava errada: o terceiro perfil custou um arquivo de provider, uma linha no `EmailRegistry` e dois registros no container. Os 25 arquivos que citam `AccountRole` apenas usam o enum e não crescem. A dívida aceita é a FK ausente em `sessions` e `single_use_tokens`.
+>
+> **`advertiser_id` nos tokens entrou agora, com a FK** — foi exatamente por isso que ficou de fora na task 06.
+>
+> **Coluna adiantada:** `verification_requested_at`, que não está no modelo da v4.9. Sem ela não dá para medir o tempo de fila de verificação, e o selo só vale enquanto a fila anda. Custou uma coluna agora em vez de uma migration na task 11.
+>
+> **Validação de documentos extraída** para `shared/validators/documents.ts`, com CPF (que estava embutido no validator do candidato) e CNPJ. Conferir dígito não prova que o documento existe — isso é a verificação do admin (RN-V2/V3); o que a checagem faz é barrar erro de digitação antes de ocupar um documento único.
+
 ## Contexto
 Entra o terceiro perfil. **A decisão D1 precisa estar tomada antes desta task** — é aqui que manter três tabelas de conta separadas fica caro.
 
@@ -401,6 +413,20 @@ Entra o terceiro perfil. **A decisão D1 precisa estar tomada antes desta task**
 
 # TASK 11: Verificação de anunciantes
 
+> **Status: fechada (20/10/2026).** 32 testes novos; suíte em 200. Swagger em 36 operações.
+>
+> Entregue: pedido de verificação pelo responsável (RF21), fila FIFO no painel do admin com detalhe e responsáveis (RF30), consulta pública de CNPJ como apoio à decisão (RN-V2) e decisão registrada com autor, data e método (RNF07) — recusa exige motivo, verificação exige método compatível com o tipo, e a primeira decisão vence (409 para a segunda).
+>
+> **Pendente sem pedido não entra na fila.** Todo anunciante nasce pendente (RN-V1), então a fila seria a lista de cadastros inteira. Foi para isso que a coluna `verification_requested_at` entrou adiantada na task 10.
+>
+> **A consulta pública não verifica nada.** O `ICnpjLookup` devolve situação cadastral, razão social e domínios de e-mail; quem compara e decide é o admin, e nada do relatório é gravado. Sem `CNPJ_LOOKUP_BASE_URL` o container cai no `UnavailableCnpjLookup` e a rota responde `found: false` — a API sobe numa máquina sem acesso externo.
+>
+> **O método tem que bater com o tipo** (PJ: CNPJ + vínculo; PF: videochamada). Sem essa checagem o registro de auditoria da RNF07 não significaria nada — "verificado por videochamada" numa PJ não prova CNPJ nenhum.
+>
+> **RN-V3a, RN-V4 e RN-V5 ficaram para a task 13**, e com elas dois dos quatro critérios de aceitação originais (as 3 vagas da PF e o bloqueio da 2ª vaga do não verificado). Elas são regras de **publicação de vaga**, não de verificação: sem a tabela de vagas não há o que limitar. O estado da verificação já está gravado e consultável — falta só o lado que o consome. O mesmo vale para o selo e o banco de talentos (task 18).
+>
+> **Campo `document` de volta ao nome do SRS.** A renomeação para `cnpj` quebrava o cadastro (RF20) e, pior, chamava de CNPJ o CPF da PF. A coluna no banco sempre foi `document`; agora a propriedade e o payload também.
+
 ## Entregas
 - `POST /api/v1/advertisers/me/verification` (RF21): o responsável envia os dados.
 - Fila no painel do admin (RF30): listar pendentes, ver dados, marcar verificado ou recusado **com motivo**.
@@ -424,8 +450,26 @@ Entra o terceiro perfil. **A decisão D1 precisa estar tomada antes desta task**
 
 # TASK 12: Preço de vagas e configuração
 
+> **Status: fechada (20/10/2026).** 25 testes novos; suíte em 225. Swagger em 40 operações.
+>
+> Entregue: `vacancy_prices` com as três linhas da migration, `settings` com chaves fechadas, e a edição de ambas pelo admin com autor e data (RNF07). Módulo novo em `modules/pricing`.
+>
+> **P7 resolvida: estágio R$ 5, emprego R$ 10, jovem aprendiz R$ 5.** Decisão do dono do produto em 20/10/2026. Os R$ 20 / R$ 35 da RN-P1 (v4.4) ficam obsoletos — o SRS precisa ser corrigido na próxima versão. Como o preço é editável pela RF39, mudar de ideia não custa deploy.
+>
+> **A PK de `vacancy_prices` é o tipo, não um UUID** — única tabela do projeto assim, contra a SRS 2.3 ("toda PK é UUID"), e de propósito: existe exatamente uma linha por tipo. Com id próprio daria para cadastrar dois preços de estágio, e "quanto custa um estágio?" passaria a ter duas respostas. Por isso também não há rota de criar nem de excluir, só de atualizar: as três linhas nascem na migration.
+>
+> **`valor` é `numeric(10,2)`, não `float`** — dinheiro em ponto flutuante acumula erro de arredondamento. O driver do Postgres devolve `numeric` como string, então a entidade tem transformer para número; há teste de que a API não devolve `"5.00"`.
+>
+> **As chaves de `settings` são um enum fechado.** Uma tabela chave-valor que aceita qualquer chave acumula lixo e, em seis meses, ninguém sabe quais linhas o sistema lê. Chave nova = uma linha no enum e uma no validador. Cada chave valida o próprio valor: o link da comunidade exige `https://` (sem isso, `javascript:` entraria no link que o site mostra aos anunciantes verificados); o contato é texto livre não vazio. `value: null` apaga a chave, que volta a "não configurada" — diferente de configurada como vazia.
+>
+> **`settings.updated_by` é divergência deliberada** do modelo da v4.9, que só prevê `atualizado_em`: a RNF07 manda registrar o autor de toda decisão do administrador, e trocar o link que todos os anunciantes verificados recebem é uma delas.
+>
+> **Só metade da RN-P8 dá para fechar aqui.** O lado implementado é `priceOfService`, que a task 13 chama no envio da vaga para copiar o valor na linha da vaga — e há teste de que a alteração seguinte do preço não alcança o valor já copiado. O critério "vaga enviada antes de uma alteração mantém o valor antigo no PIX" precisa da tabela de vagas: fica para a **task 13/14**, junto com a cópia em si.
+>
+> **Sem rota pública de preço.** O responsável vê o valor na tela de pagamento (RF28), que lê a cópia guardada na vaga. Ler o preço "ao vivo" na tela seria a porta para mostrar um valor diferente do cobrado.
+
 ## Entregas
-- Tabela `vacancy_prices` (RF39): `tipo` PK (`estagio | emprego | jovem_aprendiz`), `valor`, `atualizado_por` FK, `atualizado_em`. Preços iniciais: estágio R$ 20, emprego R$ 35, jovem aprendiz a definir (**P7**).
+- Tabela `vacancy_prices` (RF39): `tipo` PK (`estagio | emprego | jovem_aprendiz`), `valor`, `atualizado_por` FK, `atualizado_em`. **Preços iniciais decididos em 20/10/2026: estágio R$ 5, emprego R$ 10, jovem aprendiz R$ 5** — isso resolve a **P7** e substitui os R$ 20 / R$ 35 da RN-P1, que vinham da v4.4.
 - Tabela `settings`: `chave` PK, `valor`, `atualizado_em` — link da comunidade de anunciantes, contato do "Anuncie aqui".
 - Edição pelo admin, com registro de quem alterou e quando.
 
@@ -439,6 +483,34 @@ Entra o terceiro perfil. **A decisão D1 precisa estar tomada antes desta task**
 ---
 
 # TASK 13: Vagas: rascunho, revisão e publicação
+
+> **Status: fechada (21/10/2026).** 43 testes novos; suíte em 268. Swagger em 47 operações. Módulo novo em `modules/vacancy`.
+>
+> Entregue: tabela `vacancies`, o fluxo `rascunho → aguardando_pagamento → aberta → encerrada`, as sete rotas do responsável, e a cópia do preço no envio — que fecha a metade da RN-P8 que a task 12 não pôde fechar.
+>
+> **`carga_horaria` tem unidade POR TIPO, não uma só.** Decisão tomada em 21/10/2026. A RF24 diz "carga horária semanal" e o SRS prevê uma coluna, mas a RN-VG4 limita jovem aprendiz a **6 h diárias** (CLT art. 432), e o critério de aceitação do plano é literalmente "jovem aprendiz com 7 h diárias recusado". A coluna guarda o número que o anunciante digitou, na unidade que vale para o tipo dele: semanal em estágio e emprego, diária em jovem aprendiz. Converter para 30 h semanais recusaria 7 h por "35 > 30", e não por "7 > 6", que é como a lei escreve o limite. **Consequência para a task 15:** o rótulo da carga horária depende do tipo — `WORK_HOURS_UNIT` vive ao lado do limite, em `types/VacancyEnums.ts`, e as respostas da API já devolvem `workHoursUnit`.
+>
+> **RN-VG6 e RN-VG7 voltaram para as tasks 16 e 22.** Decisão de 21/10/2026: as duas dependem da tabela de candidaturas. "Vaga com candidatura não pode ser excluída" não tem o que consultar, e o cancelamento das candidaturas em andamento da RN-VG7 também não — a linha da task 22 já reivindicava a regra. Esta task não deixou gancho nenhum para elas: código que não dá para testar agora apodrece até lá. **A task 22 recebe a RN-VG7 inteira**, inclusive o encerramento das vagas abertas na desativação do anunciante.
+>
+> **`DELETE` exige "nunca publicada", e não "não está aberta".** A RN-VG6 pede apenas que a vaga não tenha candidaturas, mas a trava implementada é mais forte: só se exclui vaga com `published_at` nulo. O motivo é a **RN-P1**: o direito à vaga gratuita é decidido no envio e gravado na linha (`free`), então apagar a linha o devolve. Com a trava só na situação, bastava publicar a gratuita, encerrá-la e excluí-la para ganhar outra — **vagas gratuitas infinitas**. Há teste para isso. Uma vaga que esteve no ar também pode ter recebido candidatura, e sumiria do histórico junto.
+>
+> **O direito à vaga gratuita é gravado, não calculado na leitura.** `free` é decidido no envio. Recalculá-lo a cada leitura ("é gratuita se é a primeira do anunciante") faria excluir uma vaga antiga tornar outra gratuita retroativamente, e mudaria o valor de um PIX já emitido.
+>
+> **`codigo_referencia` nasce com a vaga, não no envio.** A RN-P3 só precisa dele no PIX, mas ele também é o número pelo qual o anunciante se refere à vaga — e assim a coluna pode ser `NOT NULL UNIQUE`, como o SRS 6 a descreve. Alfabeto base32 sem O, 0, I, 1 e U: alguém o digita à mão na descrição do PIX e outro alguém o lê à mão para conferir. Sorteado com `randomInt`, não `Math.random` — um gerador previsível deixaria adivinhar o código de outra vaga. Colisão (31^8) é tratada com nova tentativa, porque a coluna é UNIQUE.
+>
+> **A dupla confirmação da RF29 é regra do backend, não da tela.** O envio exige `confirmed: true` no corpo. Sem isso, a RF29 seria uma promessa do front, e um POST acidental publicaria a vaga.
+>
+> **Prazo revalidado no envio, contra o momento do envio.** A RN-VG3 diz "não pode ser anterior à publicação", mas numa vaga paga a publicação só acontece quando o admin confirma o PIX, dias depois — ninguém pode preencher um prazo contra uma data que ainda não existe. A referência é o envio, e isso é seguro: `expires_at = published_at + 60 dias` e `published_at >= envio`, então um prazo dentro de 60 dias do envio cai sempre dentro da validade. Validar só na criação deixaria publicar um rascunho antigo com prazo já vencido; há teste.
+>
+> **`PATCH` em vaga publicada é 409, não 403.** A rota é permitida para aquele responsável; o que não aceita a operação é o estado da vaga. `situation`, `value` e `free` ficam fora do schema de edição e o `.strict()` do Zod recusa o corpo — um PATCH não publica vaga sem pagar.
+>
+> **Vaga de outro anunciante é 404, não 403.** Mesma escolha da task 09: a posse é filtro de banco (`WHERE advertiser_id = :sessão`), então nesse escopo a vaga alheia não existe. Um 403 confirmaria que aquele id existe em algum lugar.
+>
+> **RN-V3a conferida no envio e de novo na task 14.** O limite de 3 vagas abertas da PF é checado ao enviar, mas entre o envio e a confirmação do PIX outra vaga pode abrir — a confirmação do pagamento precisa checar outra vez.
+>
+> **`suspensa` nasce no enum sem rota que leve a vaga até lá.** É a denúncia procedente da task 20. Acrescentar valor a um enum do Postgres depois custaria uma migration só para isso.
+>
+> **Pendência para a próxima versão do SRS:** a seção 6 descreve `carga_horaria` como um número só, sem dizer a unidade, e a RN-P1 ainda cita os R$ 20 / R$ 35 obsoletos da v4.4.
 
 ## Entregas
 - Tabela `vacancies`: `anunciante_id`, `criado_por`, `tipo` (`estagio | emprego | jovem_aprendiz`), `exige_maior_idade` (bool), `titulo`, `descricao`, `modalidade` (enum `presencial | remoto | hibrido`), `cidade`, `carga_horaria`, `escolaridade_minima`, `curso_id?`, `requisitos?`, `beneficios?`, `remuneracao?`, `horario?`, `prazo?` (timestamptz), `posicoes` (padrão 1), `situacao`, `gratuita` (bool), `valor`, `codigo_referencia` UK, `publicada_em?`, `expira_em?`.
@@ -464,6 +536,38 @@ Entra o terceiro perfil. **A decisão D1 precisa estar tomada antes desta task**
 
 # TASK 14: Pagamento por vaga (PIX)
 
+> **Status: fechada (21/10/2026).** 33 testes novos; suíte em 301. Swagger em 52 operações. Módulo novo em `modules/payment`.
+>
+> Entregue: tabela `payments`, a tela de pagamento do anunciante (RF28), a fila do administrador com confirmar e recusar (RF37), pagamentos por período, e os avisos por e-mail aos admins e ao anunciante. Três dos quatro critérios de aceitação já tinham sido fechados na task 13 (primeira vaga gratuita, segunda do não verificado bloqueada, código único); o que faltava era a confirmação, que publica a vaga e registra quem confirmou.
+>
+> **A linha de pagamento nasce da DECISÃO do admin, não do envio da vaga.** A RN-P7 pede valor, data, código e autor — todos existem só depois da conferência. Antes disso, a vaga em `aguardando_pagamento` **é** a fila (RF37), e não há linha nenhuma. O caminho contrário encheria a tabela de pagamentos órfãos de toda vaga que o anunciante nunca pagou, e "quantos pagamentos tivemos?" passaria a ter duas respostas.
+>
+> **A recusa é terminal: a vaga é encerrada.** Decisão de 21/10/2026. O `vaga_id` do SRS 6 é UNIQUE — um pagamento por vaga, para sempre —, então uma vaga recusada não tem onde registrar a segunda tentativa. Em vez de largar o UK, a recusa encerra: o anunciante publica outra, que é o mesmo caminho que a RN-P5 dá para qualquer erro achado depois do envio. Custo aceito: ele redigita a vaga.
+>
+> **`recusado` e `reembolsado` se separam pelo dinheiro recebido.** Decisão de 21/10/2026, porque a RN-P6 só descreve o reembolso e o enum tem três valores. `recusado` = o PIX não conferiu (não chegou, valor errado), não há o que devolver. `reembolsado` = o PIX chegou mas a vaga não vai ao ar, e o valor volta — é o reembolso da RN-P6, que só existe antes da publicação. O campo `moneyReceived` **não tem padrão** de propósito: o admin tem de olhar o extrato e dizer, porque a resposta decide se alguém vai devolver dinheiro.
+>
+> **`decided_by` / `decided_at` em vez de `confirmado_por` / `confirmado_em`.** Divergência deliberada do SRS 6: a mesma linha registra confirmação, recusa e reembolso, e "confirmado_por" numa linha recusada leria como o contrário do que aconteceu.
+>
+> **O UK é a trava contra dois admins confirmando a mesma vaga, e a ordem das escritas importa.** O pagamento é gravado ANTES da publicação: se o INSERT falhar pelo índice único, a vaga não foi publicada. Na ordem inversa, a segunda tentativa abriria uma vaga já aberta e o dinheiro ficaria sem registro. Uma checagem com `SELECT` antes do `INSERT` não serviria — sempre há janela entre as duas.
+>
+> **A confirmação reconfere o que o envio já tinha conferido.** Entre o envio e o PIX passam dias. O anunciante tem de estar ativo e ainda **verificado** (RN-P2 — a RF23 devolve para pendente quem troca de nome, e publicar daria à vaga paga um selo que ele não tem mais), e a pessoa física não pode ter passado de 3 vagas abertas (RN-V3a). A task 13 deixou esta segunda checagem anotada justamente para cá. A fila **mostra** o anunciante que perdeu a verificação, em vez de escondê-lo: sumir da fila sem explicação é pior que aparecer bloqueado.
+>
+> **Os 60 dias contam da confirmação, não do envio.** `published_at` e `expires_at` são gravados aqui. Contar do envio daria ao anunciante menos dias de vaga quanto mais demorasse a confirmação do PIX — ele pagaria pelo tempo que o administrador levou para conferir.
+>
+> **Chave PIX em `settings`, e a tela avisa quando não está configurada.** Chave nova no enum fechado da task 12 (`pix_key`), com a regra dela no validador: texto livre não vazio, porque pode ser CPF, CNPJ, e-mail, telefone ou chave aleatória — validar formato aqui só criaria uma forma de recusar chave válida. `pixKey: null` na tela em vez de derrubar o envio: travar a publicação por uma configuração vazia deixaria o anunciante sem saída nenhuma.
+>
+> **A migration RECRIA `settings_key_enum` em vez de usar `ALTER TYPE ... ADD VALUE`.** O `ADD VALUE` não pode ser usado na mesma transação em que é criado, e as migrations rodam com `transaction: "all"`. O `down()` estreita o tipo de volta e apaga a linha `pix_key` antes — com ela no lugar, o cast falharia e a reversão travaria no meio. Verificado: reverte e roda de novo com a linha presente.
+>
+> **O aviso ao admin não derruba o envio da vaga.** A exceção do e-mail é engolida e registrada no log. A vaga já está na fila, e a fila do painel é o canal de verdade (a RF37 pede os dois); deixar a exceção subir devolveria 500 ao anunciante por uma vaga enviada com sucesso, e ele tentaria de novo achando que falhou. É o oposto da escolha do convite de responsável (task 10), onde o e-mail **é** a entrega e falhar é correto.
+>
+> **Um e-mail por administrador, sem cópia coletiva** — o endereço de um admin não é assunto dos outros. Só os ativos (RF34).
+>
+> **`confirmedTotal` é somado no banco, sobre o período inteiro.** Somar as linhas da página daria um número diferente a cada página, e esse número vira receita no fim do mês. As condições da soma são escritas à mão em vez de reaproveitar o `where` do `findAndCount`: o QueryBuilder não interpreta os operadores do TypeORM (`Between`, `MoreThanOrEqual`) e trataria o objeto como valor literal, errando a soma em silêncio.
+>
+> **Novo no `IAdminRepository`:** `listActiveEmails()`, para saber a quem avisar.
+>
+> **P8 segue aberta** (direito de arrependimento do CDC). Nada nesta task depende dela: o reembolso implementado é só o da RN-P6, por recusa do administrador antes da publicação. Se o CDC obrigar arrependimento depois da publicação, entra uma situação nova no enum de pagamento e uma regra sobre vaga já aberta — não muda o que está feito.
+
 ## Entregas
 - Tabela `payments` (RF28): `vaga_id` FK UK, `valor`, `codigo_referencia`, `situacao` (`confirmado | recusado | reembolsado`), `confirmado_por` FK, `confirmado_em`, `observacao?`.
 - Ao enviar uma vaga paga: o sistema mostra valor, chave PIX e **código de referência**, e a vaga fica `aguardando_pagamento`.
@@ -485,6 +589,44 @@ Entra o terceiro perfil. **A decisão D1 precisa estar tomada antes desta task**
 ---
 
 # TASK 15: Busca e página pública da vaga
+
+> **Status: fechada (28/10/2026).** 37 testes novos; suíte em 338. Swagger em 54 operações.
+>
+> Entregue: busca sem login com os seis filtros combináveis (RF14), endereço legível por vaga (RF42, a parte de endereço), página pública da vaga, selo de verificação (RN-V4/V5) e o aviso anti-golpe (RN-V6). As metatags Open Graph, o botão de compartilhar, a arte de post e a origem de acesso seguem na **task 26**, que é onde o resto da RF42 e a RF43 moram.
+>
+> **Busca por palavra-chave é full-text do Postgres, não `ILIKE`.** Decisão do dono do produto em 28/10/2026. Coluna `search_vector` **gerada** (`tsvector ... GENERATED ALWAYS AS ... STORED`) com índice GIN e dicionário `portuguese`. Gerada, e não preenchida pela aplicação, para não poder sair de sincronia com o texto da vaga. Pesos `A`/`B`/`C` — título, cidade, descrição. **Consequência aceita:** não casa pedaço de palavra. "vendedor" acha "vendedores" pelo radical, mas "vend" não acha nada; quem quiser isso precisa de `pg_trgm`, que ficou fora.
+>
+> **Com palavra-chave a ordem é por relevância; sem ela, por data.** A RF14 diz "mais recentes primeiro", e é isso que vale na listagem sem busca. Mas quem digita "vendedor" quer a vaga DE vendedor, não a mais recente que menciona vendedor de passagem — então, com `keyword`, ordena por `ts_rank` e a data desempata. É também o que faz os pesos A/B/C valerem alguma coisa: sem isso eles seriam enfeite. Há teste de que o título vence a descrição mesmo sendo a vaga mais antiga.
+>
+> **`minEducation` é casamento EXATO, e isso é uma escolha discutível.** Os outros cinco filtros da RF14 são filtros de campo (tipo, modalidade, cidade, curso), e a consistência pesou. Mas o filtro mais útil seria "vagas que aceitam a minha escolaridade" — `min_education <= a minha`, pela ordem do `EDUCATION_LEVEL_ORDER`, que a RN-C3 já usa. Hoje, candidato com médio completo que filtra por médio completo **não vê** a vaga que pede fundamental completo, para a qual ele se qualifica. **Pergunta para o dono do produto**, não defeito: se a resposta for "quero ver tudo que aceito", é uma linha na consulta.
+>
+> **O endereço nasce na publicação, e os dois caminhos passam pelo mesmo método.** `slug` é nulo até a vaga abrir: rascunho e vaga aguardando pagamento não têm página, e link que abre em 404 é pior que link nenhum. Como a publicação acontece em dois lugares — envio da vaga gratuita (task 13) e confirmação do PIX (task 14) —, a geração mora em `IVacancyRepository.publish`, não nos services. Um `transition` com mais campos deixaria os dois caminhos livres para divergir, e metade das vagas ficaria sem página. Há teste para cada caminho.
+>
+> **O sufixo do endereço é sorteado, e NÃO é o código de referência.** Seria tentador reaproveitá-lo — já é único, dispensaria o laço de colisão. Mas aquele código vai na descrição do PIX (RN-P3): é identificador de pagamento, e identificador de pagamento não entra em URL pública. Sufixo de 6 caracteres sorteados com `randomInt`, com nova tentativa na colisão do UNIQUE.
+>
+> **"Dentro do prazo" é conferido por DATA, não pela situação.** A rotina que encerra vaga vencida é diária (task 22), então entre a meia-noite e a rotina existe vaga `aberta` já vencida. Confiar na situação a deixaria visível nessa janela. A busca corta por `expires_at` e também por `deadline` (RN-VG3, opcional).
+>
+> **A página aplica EXATAMENTE os mesmos cortes da busca.** Uma vaga que saiu da busca não pode seguir acessível pelo link direto, senão o endereço vira porta dos fundos — e a vaga **suspensa por denúncia** (RN-V7), que some da busca justamente para ser julgada, continuaria no ar para quem tem o link do WhatsApp. Prazo vencido responde 404, e não a página com um aviso: sem candidatura possível (task 16), a página seria convite a se candidatar para nada. Quatro testes, um por caso escondido.
+>
+> **O corpo público é um subconjunto deliberado.** Ficam fora `value`, `free`, `referenceCode`, `createdBy`, e o documento e o contato do anunciante. Valor e gratuidade são a relação comercial com o site e não dizem nada ao candidato; o código é identificador de pagamento; e o contato fica fora porque a candidatura acontece DENTRO do site (task 16) — publicar e-mail e telefone ali entregaria os dois a qualquer raspador e tiraria do site o fluxo que ele existe para intermediar. Há teste que afirma a ausência de cada campo.
+>
+> **`limit` não vem da URL.** São sempre 20 (RF14). Os 2 s da RNF04 foram pensados para 20, e `?limit=5000` seria o caminho mais curto para derrubar a busca. O parâmetro é ignorado, não obedecido; há teste.
+>
+> **O schema da query NÃO é `.strict()`** — ao contrário de todo corpo de requisição do projeto. A RF43 (task 26) vai colar `?origem=instagram` nos links divulgados, e um `.strict()` faria todo link compartilhado no Instagram responder 400.
+>
+> **Cidade compara em minúsculas, e o índice acompanha.** A cidade é texto livre do anunciante: "Campo Grande" e "campo grande" são a mesma cidade, e o candidato não devia ter de acertar a caixa. O índice é sobre `lower("city")`, senão a comparação não o usaria e o Postgres varreria a tabela.
+>
+> **Os três índices de filtro são PARCIAIS (`WHERE situation = 'aberta'`).** A busca pública nunca olha outra situação. Índice parcial é menor, cabe em memória e não cresce com rascunho nem com vaga encerrada, que viram a maioria das linhas com o tempo.
+>
+> **`search_vector` não é mapeada na entidade** de propósito: o Postgres a calcula, e qualquer tentativa do TypeORM de escrevê-la seria erro. A busca a referencia em SQL cru, no repositório.
+>
+> **RNF04 verificado, não suposto.** Com 30 mil vagas (20 mil abertas), medido com `EXPLAIN ANALYZE`: listagem ordenada por data 0,03 ms, cidade + tipo 0,01 ms, palavra-chave 6,1 ms — nenhuma com varredura sequencial. Longe dos 2 s.
+>
+> **O aviso da RN-V6 vem no topo da resposta, uma vez.** A regra pede o aviso em toda página de vaga, e a página de resultados é uma delas; repeti-lo dentro de cada um dos 20 itens só engordaria o corpo. O texto mora em `SCAM_WARNING`, no módulo, e não no front — deixar a tela decidir se mostra faria a regra depender de quem a escreve.
+>
+> **Rotas em `/api/v1/public/vacancies`,** fora do `vacancyRoutes`: aquele router exige token de responsável em todas as suas rotas, e pendurar a busca nele a tornaria privada.
+>
+> **Nas fixtures de teste:** `createVacancy` ganhou `slug` (padrão nulo, porque o padrão dela é rascunho) e entrou um `createCourse`.
 
 ## Entregas (RF14)
 - Busca **sem login**: só vagas abertas e dentro do prazo; filtros por tipo, modalidade, cidade, escolaridade mínima, curso e palavra-chave; mais recentes primeiro; **20 por página**.

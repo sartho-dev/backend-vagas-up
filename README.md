@@ -1,10 +1,10 @@
 # Estagia CG — back-end
 
-API da plataforma de vagas de estágio: estudantes se candidatam, responsáveis publicam vagas por suas empresas e administradores mantêm cursos, modalidades e contas.
+API da plataforma de vagas de estágio, emprego e jovem aprendiz de Campo Grande. Candidatos se candidatam e mantêm o perfil; responsáveis publicam vagas pelos seus anunciantes; administradores verificam anunciantes, conferem pagamentos, julgam denúncias e cadastram patrocínios.
 
 Node 22 · TypeScript 5.9 · Express 5 · TypeORM · PostgreSQL 15 · Vitest
 
-O documento de requisitos está em [`docs/`](docs/), e o plano de tarefas em [`docs/TASKS.md`](docs/TASKS.md).
+O documento de requisitos (SRS v4.9) está em [`docs/EstagiaAqui_Requisitos_v4_9.md`](docs/EstagiaAqui_Requisitos_v4_9.md) — markdown convertido do PDF original, que segue na mesma pasta. O plano de tarefas está em [`docs/TASKS.md`](docs/TASKS.md), e o contrato da API em [`docs/API_CONTEXT.md`](docs/API_CONTEXT.md).
 
 ---
 
@@ -55,11 +55,19 @@ A senha segue a RN-A5 (10 a 64 caracteres, limite de 72 bytes do bcrypt).
 
 | Prefixo | Quem acessa |
 |---|---|
-| `/api/v1/auth` | público (login) |
+| `/api/v1/auth` | público (login, recuperação de senha) |
 | `POST /api/v1/students` | público (cadastro) |
-| `/api/v1/students/me/*` | candidatos apenas |
+| `/api/v1/students/me/*` | candidatos (perfil, formações, candidaturas) |
 | `GET /api/v1/courses` | público (lista de cursos) |
-| `/api/v1/admin/*` | administradores apenas |
+| `POST /api/v1/advertisers` | público (cadastro de anunciante) |
+| `/api/v1/advertisers/me/*` | responsáveis (anunciante, equipe, verificação) |
+| `/api/v1/vacancies/*` | responsáveis (vagas, pagamento, candidaturas recebidas) |
+| `/api/v1/talent/*` | responsáveis de anunciante verificado (banco de talentos) |
+| `/api/v1/reports` | candidatos e responsáveis (denunciar vaga) |
+| `/api/v1/notifications/*` | candidatos e responsáveis (sino) |
+| `/api/v1/public/*` | público: busca e página de vagas, mural, patrocínios, Central de Segurança, "Anuncie aqui" |
+| `/compartilhar/vagas/:slug` | público (cartão de prévia com Open Graph) |
+| `/api/v1/admin/*` | administradores |
 
 Rotas do próprio perfil:
 
@@ -113,6 +121,8 @@ Após **5 falhas seguidas** no mesmo e-mail, o login fica bloqueado por 15 minut
 | `LOGIN_BLOCK_MS` | `900000` (15 min) | RN-A4 |
 | `RECOVERY_TOKEN_TTL_MS` | `1800000` (30 min) | RN-A6 |
 | `INVITE_TOKEN_TTL_MS` | `259200000` (72 h) | RF22 |
+| `CNPJ_LOOKUP_BASE_URL` | `https://minhareceita.org` | RN-V2 |
+| `CNPJ_LOOKUP_TIMEOUT_MS` | `5000` | RN-V2 |
 
 ### Tokens de uso único e e-mail
 
@@ -127,9 +137,103 @@ O envio passa por `IEmailSender`. Sem `SMTP_HOST` e `SMTP_USER` configurados, o 
 
 ---
 
+### Anunciante e responsável
+
+O **anunciante não faz login** — quem entra no sistema são seus **responsáveis** (um anunciante pode ter vários; cada responsável pertence a um só). Por isso as rotas são `/advertisers/me`: o vínculo vem da sessão do responsável.
+
+- O documento é validado pelo dígito verificador — CNPJ para PJ, CPF para PF — e é único. Isso é o que impede a mesma empresa de ter dois cadastros e usar a vaga gratuita duas vezes (RN-P1).
+- Todo anunciante nasce **pendente** de verificação (RN-V1) e, até ser verificado, só publica a vaga gratuita (RN-V4).
+- **Trocar o nome de exibição ou a razão social de um anunciante verificado o devolve para pendente** (RF23): o selo foi dado àquele nome, senão bastaria ser verificado como padaria e virar financeira.
+- O anunciante precisa ter sempre ao menos um responsável ativo (RN-VG8). Para encerrar, desativa-se o anunciante.
+
+### Verificação do anunciante
+
+O selo de verificação é o que libera vaga paga, banco de talentos e o próprio selo na vaga (RN-V5). Ele é concedido **por um administrador**, nunca por automação: a consulta pública de CNPJ é apoio à decisão, não a decisão.
+
+| rota | quem | o que faz |
+|---|---|---|
+| `POST /api/v1/advertisers/me/verification` | responsável | pede a verificação; carimba a hora do pedido (RF21) |
+| `GET /api/v1/admin/advertisers/verification-queue` | admin | fila dos que **pediram**, do pedido mais antigo para o mais novo (RF30) |
+| `GET /api/v1/admin/advertisers/:id` | admin | dados do anunciante + responsáveis, para conferir o vínculo |
+| `GET /api/v1/admin/advertisers/:id/cnpj-lookup` | admin | consulta pública do CNPJ (RN-V2); só PJ |
+| `PATCH /api/v1/admin/advertisers/:id/verification` | admin | verifica (com método) ou recusa (com motivo) |
+
+- **Pendente sem pedido não entra na fila.** Todo anunciante nasce pendente; sem essa distinção a fila seria a lista de cadastros, não a de quem está esperando.
+- **O método tem que bater com o tipo.** PJ verifica por `cnpj_lookup_email_domain` ou `cnpj_lookup_phone_call` (RN-V2); PF, por `video_call` (RN-V3). Verificar PJ por videochamada deixaria um registro de auditoria sem sentido.
+- **Recusar exige motivo; verificar exige método.** O Zod usa união discriminada, então `{ decision: "verify", reason: ... }` é 400 — o registro nunca fica ambíguo.
+- **Nenhuma imagem de documento é guardada** (RN-V3). Ficam só `verified_by`, `verified_at` e `verification_method` (RNF07), e `rejection_reason` na recusa.
+- **A primeira decisão vence.** Dois admins decidindo ao mesmo tempo: o segundo recebe 409 e não sobrescreve.
+- **Recusado pode pedir de novo**, e o novo pedido limpa a decisão anterior. Enquanto não pedir, o admin não decide de novo (409).
+- A consulta pública depende de `CNPJ_LOOKUP_BASE_URL`. Vazia, o container usa o `UnavailableCnpjLookup`, e a rota responde `found: false` — a API sobe numa máquina sem acesso externo. Os testes injetam o `TestCnpjLookup`.
+
+O limite de 3 vagas abertas para PF (RN-V3a), o bloqueio de publicação paga para não verificado (RN-V4) e o selo nas vagas vieram com as vagas (task 13 e 15); o acesso ao banco de talentos só para verificado (RN-V5), com a task 18.
+
+---
+
+### Preços das vagas e configuração
+
+O anunciante paga uma vez por vaga (a primeira é grátis, RN-P1) e o preço depende do tipo. A tabela é editável pelo administrador (RF39), então mudar de preço não é deploy.
+
+| tipo | preço inicial |
+|---|---|
+| estágio | R$ 5 |
+| emprego | R$ 10 |
+| jovem aprendiz | R$ 5 |
+
+Decidido em 20/10/2026, o que resolve a pendência P7 do SRS; os R$ 20 / R$ 35 que a RN-P1 cita vêm da v4.4 e estão obsoletos.
+
+| rota | o que faz |
+|---|---|
+| `GET /api/v1/admin/vacancy-prices` | as três linhas, com quem alterou e quando |
+| `PATCH /api/v1/admin/vacancy-prices/:type` | altera um preço (RF39) |
+| `GET /api/v1/admin/settings` | todas as chaves conhecidas; não configurada vem com `value: null` |
+| `PATCH /api/v1/admin/settings/:key` | altera uma configuração; `value: null` apaga |
+
+- **A PK de `vacancy_prices` é o tipo da vaga**, não um UUID — é a única tabela assim, e é de propósito: existe uma linha por tipo, criada pela migration. Com id próprio daria para cadastrar dois preços de estágio. Por isso não há rota de criar nem de excluir.
+- **`valor` é `numeric(10,2)`.** Dinheiro em `float` acumula erro de arredondamento. Como o driver devolve `numeric` como string, a entidade converte na leitura — a API devolve `5`, não `"5.00"`.
+- **RN-P8: alterar o preço não mexe em vaga nenhuma.** A vaga guarda o valor do momento em que foi enviada para pagamento, e é esse que aparece no PIX. Quem copia é a task 13, chamando `VacancyPriceService.priceOfService`.
+- **Zero é um preço válido** (a P9 prevê lançar com R$ 0 por alguns meses).
+- **As chaves de `settings` são um enum fechado** (`advertiser_community_url`, `sponsorship_contact`): tabela chave-valor sem lista de chaves vira lixo. Cada chave valida o próprio valor — o link da comunidade exige `https://`.
+- Não há rota pública de preço: o responsável vê o valor na tela de pagamento da vaga, que lê a cópia, não a tabela.
+
+### Rotina diária: validade das vagas
+
+A RN-VG2 encerra a vaga 60 dias depois da publicação, sem renovação. A rotina (`VacancyMaintenanceService.runDaily`) faz três coisas:
+
+1. **Encerra as vencidas** (abertas ou suspensas com `expires_at` no passado). As candidaturas em andamento viram `cancelada`, com histórico de autor vazio (sistema), e os candidatos recebem notificação e e-mail.
+2. **Encerra as vagas no ar de anunciante desativado** (RN-VG7). A denúncia procedente que desativa o anunciante já faz isso na hora; a rotina é a rede de segurança.
+3. **Avisa os responsáveis 7 dias e 1 dia antes** do encerramento. Se a rotina só rodar na véspera, sai só o aviso de 1 dia.
+
+É **idempotente**: cada vaga é uma transação que reconfere a condição depois do lock, e os avisos são marcados em `vacancies.expiry_warned_7d_at` / `expiry_warned_1d_at` com UPDATE condicional. Rodar duas vezes no mesmo dia (ou em duas instâncias) não repete nada.
+
+| variável | padrão | o que faz |
+|---|---|---|
+| `DAILY_JOBS_INTERVAL_MS` | `3600000` (1 h) | intervalo da rotina dentro do processo da API; `0` desliga |
+
+Por padrão ela roda dentro da API, ao subir e depois de hora em hora (rodar mais de uma vez por dia só antecipa o encerramento). Para usar cron externo, desligue com `DAILY_JOBS_INTERVAL_MS=0` e agende:
+
+```bash
+docker exec api_estagio_vagas npm run jobs:daily
+```
+
+O script sai com código 1 se alguma vaga falhou; as outras seguem normalmente.
+
+### Compartilhamento e origem de acesso
+
+**RF42.** O front é um SPA, e o WhatsApp e o Instagram não executam JavaScript, então não enxergam metatags montadas no navegador. Por isso a API serve `GET /compartilhar/vagas/:slug`: um HTML com Open Graph (título · tipo · cidade, anunciante e selo de verificação) que redireciona a pessoa para `APP_BASE_URL/vagas/:slug`, mantendo o `?origem=`. A resposta pública da vaga traz esse endereço em `shareUrl`, e é ele que o botão "Compartilhar vaga" deve usar.
+
+A arte para o Instagram sai em `GET /api/v1/admin/vacancies/:id/art?format=post|story`, como SVG de 1080×1080 ou 1080×1920. O painel converte para PNG no navegador (canvas) na hora de baixar. Gerar PNG no servidor exigiria uma biblioteca nativa de imagem e fontes instaladas no container.
+
+**RF43.** Os links divulgados levam `?origem=instagram` (letras minúsculas, números, `-` e `_`, até 30; fora disso o marcador é ignorado, nunca 400). Contam como visita a busca e a página da vaga com origem; a página de compartilhamento não conta, porque quem bate nela primeiro são os robôs de prévia. A candidatura aceita `origem` no corpo, que o front repassa. A tabela `access_origin_stats` guarda só dia, origem e os dois contadores: nenhuma coluna liga a contagem a uma pessoa. Recarregar a página conta de novo, porque sem identificar ninguém não há como deduplicar. O relatório fica em `GET /api/v1/admin/access-origins?from=&to=`.
+
+| variável | padrão | o que faz |
+|---|---|---|
+| `SHARE_BASE_URL` | `http://localhost:$PORT` | endereço público desta API, usado no `shareUrl` |
+| `OG_IMAGE_URL` | vazio | imagem padrão do cartão de prévia; vazia, o cartão sai só com texto |
+
 ## Documentação da API
 
-O Swagger fica em http://localhost:3001/api-docs e cobre as 24 rotas.
+O Swagger fica em http://localhost:3001/api-docs e cobre as 80 operações da API. O token é declarado como `http`/`bearer` com `bearerFormat: opaque`, **nunca** `JWT`: a sessão é um token opaco guardado no banco (RN-A3), e declarar JWT faria ferramentas tentarem decodificá-lo.
 
 **Os corpos de requisição são gerados dos mesmos schemas Zod que validam**, via `z.toJSONSchema` (Zod 4, alvo `openapi-3.0`), registrados em [`src/shared/docs/components.ts`](src/shared/docs/components.ts). Documentação escrita à mão mente em silêncio — alguém muda o validator, o comentário fica para trás, e o front confia no que está errado. Gerando da mesma fonte, a divergência deixa de ser possível.
 
@@ -200,7 +304,7 @@ Convenções:
 
 - **Código em inglês, mensagens de erro em português** — o usuário final é brasileiro, e a RN-A1 exige a string exata `"E-mail ou senha inválidos"`.
 - Senhas com bcrypt, custo mínimo 12 (RNF01), centralizado no `PasswordHasher`.
-- Chaves primárias UUID; CPF e CNPJ são únicos, nunca chave.
+- Chaves primárias UUID; CPF e CNPJ são únicos, nunca chave. A exceção é `vacancy_prices`, cuja PK é o tipo da vaga — veja o porquê acima.
 - Desativação lógica (`active = false`), nunca exclusão física (RNF06).
 - Datas em `timestamptz`, fuso `America/Campo_Grande`.
 
@@ -211,6 +315,120 @@ Convenções:
 - **Link de currículo** (RN-C10): só `https` e só de domínios permitidos (Google Drive, OneDrive, Dropbox, LinkedIn, GitHub, Canva). O sistema **nunca armazena o arquivo**.
 - **CPF** (Anexo A): o candidato vê o próprio, o administrador vê todos, o anunciante **nunca**. O helper `maskCpf` existe para a trava do anunciante (tasks 17 e 18).
 - **Telefone é opcional** (RF10) e cada número carrega a marca de WhatsApp (RN-C11).
+
+---
+
+## Entrega e operação
+
+### Variáveis de ambiente
+
+Todas estão no [`.env.example`](.env.example). As que mudam por ambiente:
+
+| variável | para quê |
+|---|---|
+| `DB_*` | conexão com o Postgres |
+| `APP_BASE_URL` | endereço do front: links dos e-mails, redirecionamento do compartilhamento e origem liberada no CORS |
+| `SHARE_BASE_URL` | endereço público desta API, usado no `shareUrl` das vagas |
+| `SMTP_*`, `EMAIL_FROM` | envio de e-mail; sem `SMTP_HOST`/`SMTP_USER` o e-mail vai para o log |
+| `CNPJ_LOOKUP_BASE_URL` | consulta pública de CNPJ na verificação; vazia, a consulta responde `found: false` |
+| `DAILY_JOBS_INTERVAL_MS` | rotina diária dentro da API; `0` desliga (use o cron) |
+| `OG_IMAGE_URL` | imagem padrão do cartão de prévia |
+| `TRUST_PROXY_HOPS` | quantos proxies há na frente da API (IP real no bloqueio de login) |
+
+### Scripts
+
+| desenvolvimento (TypeScript, `ts-node`) | produção (JS compilado, dentro da imagem) | o que faz |
+|---|---|---|
+| `npm run migration:run` / `migration:revert` | `npm run migration:run:prod` / `migration:revert:prod` | aplica / desfaz a última migration |
+| `npm run seed:admin` | `npm run seed:admin:prod` | cria o primeiro administrador |
+| `npm run jobs:daily` | `npm run jobs:daily:prod` | roda a rotina diária uma vez (para cron) |
+| `npm run dev` | `npm start` | sobe a API |
+| — | — | `scripts/backup-db.sh` (roda na VPS, fora do container): backup do banco fora da VPS, com retenção de 30 dias |
+
+A imagem de produção só leva o `dist/` e as dependências de produção, sem `src/` nem `ts-node`, por isso os scripts têm a versão `:prod`. O build de produção usa o `tsconfig.build.json` (só `src/`, saída em `dist/main.js`).
+
+### Deploy na VPS
+
+Arquivos: [`Dockerfile`](Dockerfile) (produção, multi-stage, roda sem root), [`docker-compose.prod.yml`](docker-compose.prod.yml) e [`deploy/Caddyfile.example`](deploy/Caddyfile.example). O `docker-compose.yml` e o `Dockerfile.dev` continuam sendo os de desenvolvimento.
+
+No compose de produção **o banco não publica porta** (só a API o alcança, pela rede interna) e a API publica a 3000 só em `127.0.0.1`: quem fala com a internet é o proxy reverso com HTTPS.
+
+Uma vez, na VPS (Ubuntu):
+
+```bash
+# 1. Docker e Caddy
+curl -fsSL https://get.docker.com | sh
+sudo apt install -y caddy
+# 2. Firewall: só SSH, HTTP e HTTPS
+sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable
+# 3. Código e configuração
+git clone <repositório> /opt/estagia && cd /opt/estagia
+cp .env.example .env   # preencha: senhas fortes, URLs https, SMTP, NODE_ENV=production
+```
+
+Com o DNS do domínio (registro A) apontando para o IP da VPS:
+
+```bash
+# 4. HTTPS: copie o exemplo, troque o domínio e recarregue
+sudo cp deploy/Caddyfile.example /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# 5. Sobe banco e API, aplica as migrations e cria o primeiro admin
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec api npm run migration:run:prod
+docker compose -f docker-compose.prod.yml exec -e ADMIN_NAME="Nome" -e ADMIN_EMAIL="admin@dominio" -e ADMIN_PASSWORD="..." api npm run seed:admin:prod
+```
+
+Depois, pelo painel ou pela API de admin, configure `pix_key` e `sponsorship_contact`, e agende o backup (seção abaixo).
+
+Para atualizar:
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec api npm run migration:run:prod
+```
+
+A rotina diária roda dentro da API; com uma instância só, não precisa de cron.
+
+### HTTPS (RNF02)
+
+A API não termina TLS: fica atrás de um proxy reverso (Nginx, Caddy ou o balanceador da nuvem) que serve HTTPS e repassa para a porta 3000. O `helmet` já envia `Strict-Transport-Security`, e `TRUST_PROXY_HOPS` precisa bater com o número de proxies para o Express enxergar o IP real. O front e o `SHARE_BASE_URL` devem usar `https://` em produção.
+
+### Backup diário (SRS 2.3, RN-L5)
+
+[`scripts/backup-db.sh`](scripts/backup-db.sh) faz `pg_dump -Fc` do container do banco, confere que o arquivo é restaurável (`pg_restore --list`), envia para `BACKUP_REMOTE` com o [rclone](https://rclone.org) e apaga, lá e localmente, os backups com mais de 30 dias. O prazo de 30 dias é o que a política de privacidade promete (RN-L5). Sem `BACKUP_REMOTE`, o dump é feito, mas o script sai com erro, para o cron acusar que o backup ficou só na VPS.
+
+```bash
+# na VPS, uma vez: instale o rclone e configure o destino (ex.: Backblaze B2)
+rclone config
+# crontab -e
+0 3 * * *  BACKUP_REMOTE=b2:estagia-backups /app/scripts/backup-db.sh >> /var/log/estagia-backup.log 2>&1
+```
+
+Para restaurar:
+
+```bash
+docker exec -i postgres_estagiovagas pg_restore -U "$DB_USERNAME" -d "$DB_DATABASE" --clean --if-exists < arquivo.dump
+```
+
+### Auditoria (RNF07)
+
+| o que | quem e quando |
+|---|---|
+| mudança de situação da candidatura | `application_history`: situação anterior e nova, autor (vazio = sistema), observação, data |
+| verificação do anunciante | `advertisers.verified_by`, `verified_at`, método e motivo da recusa |
+| conferência de pagamento | `payments.decided_by`, `decided_at` |
+| julgamento de denúncia | `reports.resolved_by`, `resolved_at` |
+| preço de vaga e configuração | `vacancy_prices.updated_by`, `settings.updated_by` |
+| patrocínio | `sponsorships.created_by`, `updated_by` |
+| criação de administrador | `admins.created_by` |
+
+### Acessibilidade e responsividade (RNF05)
+
+São metas do front. Do lado da API: as mensagens de erro vêm em português e prontas para mostrar, o mural devolve os dados para o esqueleto de carregamento (RNF04), e a Central de Segurança vem como conteúdo estruturado (títulos e itens), para o front montar com a semântica certa.
+
+### Fora da v1
+
+A exclusão de conta por anonimização (TASK 23) depende da pendência P5 do SRS (encarregado de dados, canal do titular e textos de termos e política). O resto do que ficou fora está na seção 9.3 do SRS.
 
 ---
 

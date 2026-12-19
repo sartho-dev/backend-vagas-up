@@ -20,9 +20,41 @@ import {
   updateFormationSchema,
 } from "../../modules/formation/validators/FormationValidator";
 import {
+  updateSettingSchema,
+  updateVacancyPriceSchema,
+} from "../../modules/pricing/validators/PricingValidator";
+import {
   createAdminSchema,
   updateOwnProfileSchema,
 } from "../../modules/admin/validators/adminValidator";
+import {
+  acceptInviteSchema,
+  inviteResponsibleSchema,
+  registerAdvertiserSchema,
+  updateAdvertiserSchema,
+} from "../../modules/advertiser/validators/AdvertiserValidator";
+import {
+  confirmPaymentSchema,
+  rejectPaymentSchema,
+} from "../../modules/payment/validators/PaymentValidator";
+import {
+  createVacancySchema,
+  patchVacancySchema,
+  submitVacancySchema,
+} from "../../modules/vacancy/validators/VacancyValidator";
+import {
+  createApplicationSchema,
+  updateApplicationSituationSchema,
+} from "../../modules/application/validators/ApplicationValidator";
+import {
+  createSponsorshipSchema,
+  updateSponsorshipSchema,
+} from "../../modules/sponsorship/validators/SponsorshipValidator";
+import { createContactSchema } from "../../modules/talent/validators/TalentValidator";
+import {
+  createReportSchema,
+  judgeReportsSchema,
+} from "../../modules/report/validators/ReportValidator";
 
 // Os corpos de requisição são GERADOS dos mesmos schemas Zod que validam.
 //
@@ -52,6 +84,40 @@ const requestSchemas = {
   // cursos
   CreateCourse: createCourseSchema,
   UpdateCourse: updateCourseSchema,
+
+  // anunciante
+  RegisterAdvertiser: registerAdvertiserSchema,
+  UpdateAdvertiser: updateAdvertiserSchema,
+  InviteResponsible: inviteResponsibleSchema,
+  AcceptInvite: acceptInviteSchema,
+
+  // vagas
+  CreateVacancy: createVacancySchema,
+  PatchVacancy: patchVacancySchema,
+  SubmitVacancy: submitVacancySchema,
+
+  // candidaturas
+  CreateApplication: createApplicationSchema,
+  UpdateApplicationSituation: updateApplicationSituationSchema,
+
+  // banco de talentos
+  CreateContact: createContactSchema,
+
+  // denúncias
+  CreateReport: createReportSchema,
+  JudgeReports: judgeReportsSchema,
+
+  // patrocínios
+  CreateSponsorship: createSponsorshipSchema,
+  UpdateSponsorship: updateSponsorshipSchema,
+
+  // pagamento
+  ConfirmPayment: confirmPaymentSchema,
+  RejectPayment: rejectPaymentSchema,
+
+  // preços e configuração
+  UpdateVacancyPrice: updateVacancyPriceSchema,
+  UpdateSetting: updateSettingSchema,
 
   // administração
   CreateAdmin: createAdminSchema,
@@ -92,22 +158,32 @@ export const errorSchema = {
 export const commonResponses = {
   BadRequest: {
     description: "Dados inválidos",
-    content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+    content: {
+      "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+    },
   },
   Unauthorized: {
     description: "Sem token, token inválido ou sessão expirada",
-    content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+    content: {
+      "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+    },
   },
   Forbidden: {
     description: "Token válido, mas de um perfil que não pode acessar",
-    content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+    content: {
+      "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+    },
   },
   NotFound: {
     description: "Recurso não encontrado",
-    content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+    content: {
+      "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+    },
   },
   Conflict: {
     description: "Conflito com o estado atual (duplicidade, regra de negócio)",
-    content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+    content: {
+      "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+    },
   },
 };

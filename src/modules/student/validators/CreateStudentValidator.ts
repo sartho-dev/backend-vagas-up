@@ -5,6 +5,7 @@ import {
   MIN_AGE_YEARS,
 } from "../../../shared/services/CalculatorBirthDate";
 import { config } from "../../../shared/config";
+import { isValidCpf } from "../../../shared/validators/documents";
 import {
   EducationLevel,
   ProfileVisibility,
@@ -14,27 +15,6 @@ import {
 // ============================================================================
 // Reusable primitive schemas (Create + Update)
 // ============================================================================
-
-// Real CPF check: 11 digits, not a repeated sequence, valid check digits.
-function isValidCpf(cpf: string): boolean {
-  if (/^(\d)\1{10}$/.test(cpf)) return false;
-
-  const checkDigit = (base: string, firstWeight: number): number => {
-    let weight = firstWeight;
-    let sum = 0;
-    for (const digit of base) {
-      sum += Number(digit) * weight;
-      weight -= 1;
-    }
-    const remainder = (sum * 10) % 11;
-    return remainder === 10 ? 0 : remainder;
-  };
-
-  return (
-    checkDigit(cpf.slice(0, 9), 10) === Number(cpf[9]) &&
-    checkDigit(cpf.slice(0, 10), 11) === Number(cpf[10])
-  );
-}
 
 // RN06 / RNF03: CPF as 11 digits, no punctuation
 export const cpfSchema = z
@@ -98,14 +78,19 @@ export const phoneSchema = z
   })
   .strict();
 
-export const phonesSchema = z
+// A lista em si, SEM valor padrão. O PATCH usa esta: no Zod 4 o `.default`
+// vale mesmo dentro de um `.optional()`, e um PATCH sem `phones` virava
+// `phones: []` e apagava os telefones da pessoa.
+export const phoneListSchema = z
   .array(phoneSchema)
   .max(5, "At most 5 phone numbers are allowed")
   .refine(
     (phones) => new Set(phones.map((p) => p.number)).size === phones.length,
     { message: "Duplicate phone numbers are not allowed" },
-  )
-  .default([]);
+  );
+
+// Cadastro: telefone é opcional (RF10), e sem ele a conta nasce sem nenhum.
+export const phonesSchema = phoneListSchema.default([]);
 
 // ============================================================================
 // Professional profile schemas (RF04) — optional, used on Update
