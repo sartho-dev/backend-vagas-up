@@ -162,6 +162,40 @@ describe("RN-P5 — edição antes da publicação", () => {
     expect(res.body.data.title).toBe("Estágio em desenvolvimento back-end");
   });
 
+  // Regressão: no Zod 4 os `.default()` dos campos valiam mesmo no
+  // `.partial()` do PATCH, e editar só o título voltava as posições para 1 e
+  // apagava requisitos, benefícios, remuneração, horário, prazo e curso.
+  it("editar um campo preserva os outros", async () => {
+    const criada = await ctx.request
+      .post(VACANCIES)
+      .set(authHeader(responsibleJwt))
+      .send(
+        vacancyPayload({
+          positions: 3,
+          requirements: "Gostar de código.",
+          benefits: "Vale-refeição.",
+          compensation: "R$ 1.200",
+          schedule: "Das 13h às 19h",
+        }),
+      )
+      .expect(201);
+
+    const res = await ctx.request
+      .patch(`${VACANCIES}/${criada.body.data.id}`)
+      .set(authHeader(responsibleJwt))
+      .send({ title: "Estágio em desenvolvimento front-end" })
+      .expect(200);
+
+    expect(res.body.data).toMatchObject({
+      title: "Estágio em desenvolvimento front-end",
+      positions: 3,
+      requirements: "Gostar de código.",
+      benefits: "Vale-refeição.",
+      compensation: "R$ 1.200",
+      schedule: "Das 13h às 19h",
+    });
+  });
+
   it("vaga aguardando pagamento ainda aceita edição", async () => {
     const vaga = await createVacancy(
       ctx.dataSource,

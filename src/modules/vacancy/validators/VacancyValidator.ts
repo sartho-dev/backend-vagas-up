@@ -19,6 +19,9 @@ const workHoursSchema = z
   .max(44, "A carga horária é alta demais")
   .multipleOf(0.5, "A carga horária vai de meia em meia hora");
 
+// Campos SEM valor padrão. O PATCH usa estes: no Zod 4 o `.default` vale
+// mesmo dentro de `.partial()`, e um PATCH só com o título voltava as posições
+// para 1 e apagava requisitos, benefícios, remuneração, horário, prazo e curso.
 const vacancyFields = {
   type: z.enum(VacancyType, { error: "Tipo de vaga inválido" }),
   title: z
@@ -45,25 +48,38 @@ const vacancyFields = {
   // trabalhos (noturno, perigoso, insalubre). Qualquer outro campo de
   // idade é recusado pelo `.strict()` — anúncio com faixa de idade é
   // prática discriminatória (Lei 9.029/1995).
-  requiresAdult: z.boolean().default(false),
+  requiresAdult: z.boolean(),
   positions: z
     .number()
     .int("O número de posições deve ser inteiro")
     .min(1, "A vaga precisa de ao menos uma posição")
-    .max(99, "São no máximo 99 posições na mesma vaga")
-    .default(1),
-  courseId: z.uuid("Curso inválido").nullable().default(null),
-  requirements: z.string().trim().max(2000).nullable().default(null),
-  benefits: z.string().trim().max(2000).nullable().default(null),
+    .max(99, "São no máximo 99 posições na mesma vaga"),
+  courseId: z.uuid("Curso inválido").nullable(),
+  requirements: z.string().trim().max(2000).nullable(),
+  benefits: z.string().trim().max(2000).nullable(),
   // Texto livre: "a combinar" é resposta legítima da RF24.
-  compensation: z.string().trim().max(100).nullable().default(null),
-  schedule: z.string().trim().max(100).nullable().default(null),
+  compensation: z.string().trim().max(100).nullable(),
+  schedule: z.string().trim().max(100).nullable(),
   // RN-VG3: opcional. As regras de data dependem do momento da
   // publicação, então ficam em assertDeadlineWithinValidity.
-  deadline: z.coerce.date({ error: "Prazo inválido" }).nullable().default(null),
+  deadline: z.coerce.date({ error: "Prazo inválido" }).nullable(),
 };
 
-export const createVacancySchema = z.object(vacancyFields).strict();
+// Valores padrão só na CRIAÇÃO: a vaga nasce com 1 posição, sem a marca de
+// maior de idade e com os opcionais vazios (RF24).
+const vacancyCreateFields = {
+  ...vacancyFields,
+  requiresAdult: vacancyFields.requiresAdult.default(false),
+  positions: vacancyFields.positions.default(1),
+  courseId: vacancyFields.courseId.default(null),
+  requirements: vacancyFields.requirements.default(null),
+  benefits: vacancyFields.benefits.default(null),
+  compensation: vacancyFields.compensation.default(null),
+  schedule: vacancyFields.schedule.default(null),
+  deadline: vacancyFields.deadline.default(null),
+};
+
+export const createVacancySchema = z.object(vacancyCreateFields).strict();
 
 // A edição manda só o que muda. O `.strict()` continua valendo: um PATCH
 // com `situation`, `value` ou `free` é 400, não uma publicação silenciosa.
