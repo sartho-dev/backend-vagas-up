@@ -1,0 +1,5 @@
+# Arquivos que rodam no Linux da VPS precisam de quebra de linha LF.
+*.sh text eol=lf
+deploy/** text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf

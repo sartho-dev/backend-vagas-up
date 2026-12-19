@@ -10,11 +10,14 @@
 #   DB_USERNAME, DB_DATABASE   credenciais do Postgres (as mesmas da API)
 #   DB_CONTAINER               container do Postgres (padrão: postgres_estagiovagas)
 #   BACKUP_DIR                 pasta local temporária (padrão: /var/backups/estagia)
-#   BACKUP_REMOTE              destino rclone FORA da VPS, ex.: "b2:estagia-backups"
+#   BACKUP_REMOTE              destino rclone FORA da VPS, ex.: "gdrive:vagasup-backups"
 #   BACKUP_RETENTION_DAYS      padrão 30
+#   BACKUP_LOCAL_ONLY          "true" aceita backup só na VPS (sem BACKUP_REMOTE)
 #
 # Sem BACKUP_REMOTE o dump é feito, mas o script termina com erro: backup que
 # só existe na própria VPS some junto com ela, e o cron precisa acusar isso.
+# A exceção é BACKUP_LOCAL_ONLY=true, para quando a cópia externa ainda não
+# existe (ex.: antes de configurar o rclone).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +25,7 @@ if [[ -f "$ROOT/.env" ]]; then
   # Só as variáveis que este script usa, sem executar o .env.
   while IFS='=' read -r key value; do
     case "$key" in
-      DB_USERNAME|DB_DATABASE|DB_CONTAINER|BACKUP_DIR|BACKUP_REMOTE|BACKUP_RETENTION_DAYS)
+      DB_USERNAME|DB_DATABASE|DB_CONTAINER|BACKUP_DIR|BACKUP_REMOTE|BACKUP_RETENTION_DAYS|BACKUP_LOCAL_ONLY)
         if [[ -z "${!key:-}" ]]; then export "$key=${value%$'\r'}"; fi ;;
     esac
   done < <(grep -E '^[A-Z_]+=' "$ROOT/.env")
@@ -52,6 +55,10 @@ echo "[backup] dump ok: $file ($(du -h "$file" | cut -f1))"
 find "$BACKUP_DIR" -name "${DB_DATABASE}-*.dump" -type f -mtime +"$BACKUP_RETENTION_DAYS" -delete
 
 if [[ -z "${BACKUP_REMOTE:-}" ]]; then
+  if [[ "${BACKUP_LOCAL_ONLY:-false}" == "true" ]]; then
+    echo "[backup] BACKUP_LOCAL_ONLY=true: cópia guardada SÓ na VPS (sem destino fora dela)"
+    exit 0
+  fi
   echo "[backup] ERRO: BACKUP_REMOTE não definido; o backup ficou só na VPS" >&2
   exit 2
 fi
