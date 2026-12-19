@@ -212,6 +212,19 @@ docker exec api_estagio_vagas npm run jobs:daily
 
 O script sai com código 1 se alguma vaga falhou; as outras seguem normalmente.
 
+### Compartilhamento e origem de acesso
+
+**RF42.** O front é um SPA, e o WhatsApp e o Instagram não executam JavaScript, então não enxergam metatags montadas no navegador. Por isso a API serve `GET /compartilhar/vagas/:slug`: um HTML com Open Graph (título · tipo · cidade, anunciante e selo de verificação) que redireciona a pessoa para `APP_BASE_URL/vagas/:slug`, mantendo o `?origem=`. A resposta pública da vaga traz esse endereço em `shareUrl`, e é ele que o botão "Compartilhar vaga" deve usar.
+
+A arte para o Instagram sai em `GET /api/v1/admin/vacancies/:id/art?format=post|story`, como SVG de 1080×1080 ou 1080×1920. O painel converte para PNG no navegador (canvas) na hora de baixar. Gerar PNG no servidor exigiria uma biblioteca nativa de imagem e fontes instaladas no container.
+
+**RF43.** Os links divulgados levam `?origem=instagram` (letras minúsculas, números, `-` e `_`, até 30; fora disso o marcador é ignorado, nunca 400). Contam como visita a busca e a página da vaga com origem; a página de compartilhamento não conta, porque quem bate nela primeiro são os robôs de prévia. A candidatura aceita `origem` no corpo, que o front repassa. A tabela `access_origin_stats` guarda só dia, origem e os dois contadores: nenhuma coluna liga a contagem a uma pessoa. Recarregar a página conta de novo, porque sem identificar ninguém não há como deduplicar. O relatório fica em `GET /api/v1/admin/access-origins?from=&to=`.
+
+| variável | padrão | o que faz |
+|---|---|---|
+| `SHARE_BASE_URL` | `http://localhost:$PORT` | endereço público desta API, usado no `shareUrl` |
+| `OG_IMAGE_URL` | vazio | imagem padrão do cartão de prévia; vazia, o cartão sai só com texto |
+
 ## Documentação da API
 
 O Swagger fica em http://localhost:3001/api-docs e cobre as 40 operações da API.

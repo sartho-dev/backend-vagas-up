@@ -26,6 +26,7 @@ import { Contact } from "../../modules/talent/schema/Contact.schema";
 import { Report } from "../../modules/report/schema/Report.schema";
 import { Notification } from "../../modules/notification/schema/Notification.schema";
 import { Sponsorship } from "../../modules/sponsorship/schema/Sponsorship.schema";
+import { AccessOriginStat } from "../../modules/origin/schema/AccessOriginStat.schema";
 
 import { Init1790906306331 } from "./migrations/1790906306331-Init";
 import { Init1790966781806 } from "./migrations/1790966781806-Init";
@@ -50,6 +51,7 @@ import { Reports1797625600000 } from "./migrations/1797625600000-Reports";
 import { Notifications1797630000000 } from "./migrations/1797630000000-Notifications";
 import { VacancyExpiryWarnings1797640000000 } from "./migrations/1797640000000-VacancyExpiryWarnings";
 import { Sponsorships1797650000000 } from "./migrations/1797650000000-Sponsorships";
+import { AccessOriginStats1797660000000 } from "./migrations/1797660000000-AccessOriginStats";
 
 // Define a pasta base dependendo do ambiente
 const baseDir = path.join(__dirname, "../../");
@@ -76,6 +78,7 @@ export const AppDataSource = new DataSource({
     Report,
     Notification,
     Sponsorship,
+    AccessOriginStat,
     Responsible,
     Session,
     Setting,
@@ -116,6 +119,7 @@ export const AppDataSource = new DataSource({
     Notifications1797630000000,
     VacancyExpiryWarnings1797640000000,
     Sponsorships1797650000000,
+    AccessOriginStats1797660000000,
   ],
 
   // Isso força o SSL necessário para o Google Cloud SQL

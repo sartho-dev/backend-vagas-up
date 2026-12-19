@@ -22,6 +22,7 @@ import {
 } from "../../vacancy/types/VacancyEnums";
 import { AccountRole } from "../../auth/types/AccountRole";
 import { NotificationEmailDispatcher } from "../../notification/service/NotificationEmailDispatcher";
+import { AccessOriginService } from "../../origin/service/AccessOriginService";
 import { IApplicationRepository } from "../interfaces/IApplicationRepository";
 import { Application } from "../schema/Application.schema";
 import { ApplicationHistory } from "../schema/ApplicationHistory.schema";
@@ -89,6 +90,8 @@ export class ApplicationService {
     private responsibles: IResponsibleRepository,
     // RF35: despacha os e-mails das notificações gravadas na transação.
     private notifications: NotificationEmailDispatcher,
+    // RF43: conta a candidatura na origem do link, sem identificar ninguém.
+    private origins: AccessOriginService,
     // Relógio injetável: a RN-VG9 e os cortes de prazo dependem do
     // instante, e os testes precisam controlá-lo.
     private now: () => Date = () => new Date(),
@@ -145,6 +148,7 @@ export class ApplicationService {
     // Depois do commit: falha de e-mail não desfaz a candidatura nem a
     // notificação no site (RF35).
     await this.notifications.dispatch(created.notificationIds);
+    await this.origins.recordApplication(data.origem);
 
     return toApplicationResult(created.application);
   }

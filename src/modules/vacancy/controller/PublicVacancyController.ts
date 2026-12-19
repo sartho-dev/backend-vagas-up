@@ -17,10 +17,12 @@ export class PublicVacancyController {
   searchController = asyncHandler(async (req: Request, res: Response) => {
     const query = searchVacanciesQuerySchema.parse(req.query);
 
-    const data = await this.vacancies.searchService({
-      ...query,
-      limit: PUBLIC_SEARCH_PAGE_SIZE,
-    });
+    // RF43: `origem` não passa pelo schema (que o descarta) — é lido cru e
+    // normalizado no service; valor torto é ignorado, nunca 400.
+    const data = await this.vacancies.searchService(
+      { ...query, limit: PUBLIC_SEARCH_PAGE_SIZE },
+      req.query.origem,
+    );
 
     res.status(200).json({ status: "success", data } satisfies ApiResponse);
   });
@@ -28,7 +30,7 @@ export class PublicVacancyController {
   getBySlugController = asyncHandler(async (req: Request, res: Response) => {
     const { slug } = vacancySlugParamSchema.parse(req.params);
 
-    const data = await this.vacancies.getBySlugService(slug);
+    const data = await this.vacancies.getBySlugService(slug, req.query.origem);
 
     res.status(200).json({ status: "success", data } satisfies ApiResponse);
   });

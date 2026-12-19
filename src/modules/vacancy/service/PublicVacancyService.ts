@@ -7,6 +7,7 @@ import {
 import { Vacancy } from "../schema/Vacancy.schema";
 import { WORK_HOURS_UNIT } from "../types/VacancyEnums";
 import { SAFETY_CENTER_PATH } from "../../info/InfoContent";
+import { AccessOriginService } from "../../origin/service/AccessOriginService";
 import {
   PublicVacancyDetail,
   PublicVacancySummary,
@@ -56,11 +57,22 @@ function toDetail(vacancy: Vacancy): PublicVacancyDetail {
 // recebe identidade de quem chama, e é de propósito: qualquer coisa que
 // dependa de quem está olhando pertence a outro service.
 export class PublicVacancyService {
-  constructor(private repository: IVacancyRepository) {}
+  constructor(
+    private repository: IVacancyRepository,
+    // RF43: conta a visita quando o link traz `?origem=`.
+    private origins: AccessOriginService,
+    // RF42: endereço da página de compartilhamento (Open Graph) da vaga.
+    private shareUrlOf: (slug: string) => string,
+  ) {}
 
   // RF14: só vaga aberta e dentro do prazo, filtros combináveis, mais
   // recentes primeiro, 20 por página.
-  async searchService(options: Omit<SearchVacanciesOptions, "now">) {
+  async searchService(
+    options: Omit<SearchVacanciesOptions, "now">,
+    rawOrigin?: unknown,
+  ) {
+    await this.origins.recordVisit(rawOrigin);
+
     const { items, total } = await this.repository.search({
       ...options,
       now: new Date(),
@@ -83,10 +95,12 @@ export class PublicVacancyService {
   // RF42: a página da vaga, encontrada pelo endereço legível.
   async getBySlugService(
     slug: string,
+    rawOrigin?: unknown,
   ): Promise<{
     vacancy: PublicVacancyDetail;
     scamWarning: string;
     safetyCenterUrl: string;
+    shareUrl: string;
   }> {
     const vacancy = await this.repository.findPublicBySlug(slug, new Date());
 
@@ -94,11 +108,17 @@ export class PublicVacancyService {
       throw new AppError("Vaga não encontrada", 404);
     }
 
+    // RF43: só conta visita a vaga que existe.
+    await this.origins.recordVisit(rawOrigin);
+
     return {
       vacancy: toDetail(vacancy),
       scamWarning: SCAM_WARNING,
       // RF36: link fixo da Central de Segurança na tela de cada vaga.
       safetyCenterUrl: SAFETY_CENTER_PATH,
+      // RF42: o botão "Compartilhar vaga" usa este endereço, que mostra o
+      // cartão de prévia no WhatsApp e no Instagram.
+      shareUrl: this.shareUrlOf(vacancy.slug!),
     };
   }
 }

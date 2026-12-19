@@ -40,6 +40,14 @@ export const config = {
   // Task 05: monta os links dos e-mails (reset, convite, confirmação).
   appBaseUrl: process.env.APP_BASE_URL || "http://localhost:5173",
 
+  // Task 26 (RF42): endereço público DESTA API, de onde sai a página de
+  // compartilhamento com Open Graph (`/compartilhar/vagas/:slug`).
+  shareBaseUrl:
+    process.env.SHARE_BASE_URL ||
+    `http://localhost:${Number(process.env.PORT) || 3000}`,
+  // Imagem padrão do cartão de prévia (og:image). Vazia, o cartão é só texto.
+  ogImageUrl: process.env.OG_IMAGE_URL || "",
+
   db: {
     host: process.env.DB_HOST || "localhost",
     port: Number(process.env.DB_PORT) || 5432,
