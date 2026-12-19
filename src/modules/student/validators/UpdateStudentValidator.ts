@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   nameSchema,
   emailSchema,
-  phonesSchema,
+  phoneListSchema,
   urlSchema,
   bioSchema,
   calendarDateSchema,
@@ -165,7 +165,8 @@ export const updateStudentSchema = z
     // isso é a task 07. Até lá o campo não é aceito aqui — aceitar sem
     // confirmar deixaria alguém tomar a conta trocando o e-mail de um
     // navegador esquecido aberto.
-    phones: phonesSchema.optional(),
+    // Sem `phones`, os telefones ficam como estão; `[]` explícito limpa.
+    phones: phoneListSchema.optional(),
     city: citySchema.optional(),
     educationLevel: educationLevelSchema.optional(),
 

@@ -105,6 +105,35 @@ describe("PATCH /students/me — edição do próprio perfil", () => {
     expect(res.body.data.city).toBe("Dourados");
   });
 
+  // Regressão: no Zod 4, o `.default([])` do schema de telefones valia mesmo
+  // dentro do `.optional()` do PATCH, e editar qualquer outro campo (mudar a
+  // visibilidade, por exemplo) apagava os telefones da pessoa.
+  it("editar outro campo preserva os telefones", async () => {
+    const token = await studentToken();
+
+    const res = await ctx.request
+      .patch("/api/v1/students/me")
+      .set(authHeader(token))
+      .send({ visibility: "so_verificados" })
+      .expect(200);
+
+    expect(res.body.data.phones).toEqual([
+      { number: "67999999999", isWhatsapp: false },
+    ]);
+  });
+
+  it("phones: [] explícito ainda limpa os telefones", async () => {
+    const token = await studentToken();
+
+    const res = await ctx.request
+      .patch("/api/v1/students/me")
+      .set(authHeader(token))
+      .send({ phones: [] })
+      .expect(200);
+
+    expect(res.body.data.phones).toEqual([]);
+  });
+
   it("não aceita troca de e-mail: é a task 07 (RF03)", async () => {
     const token = await studentToken();
 
