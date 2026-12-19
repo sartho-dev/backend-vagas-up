@@ -16,7 +16,12 @@ export interface ISponsorshipRepository {
   findById(id: string): Promise<Sponsorship | null>;
   // Admin: todos, os mais recentes primeiro.
   list(page: number, limit: number): Promise<{ items: Sponsorship[]; total: number }>;
-  update(id: string, data: Partial<SponsorshipData>, now: Date): Promise<Sponsorship | null>;
+  update(
+    id: string,
+    data: Partial<SponsorshipData>,
+    updatedBy: string,
+    now: Date,
+  ): Promise<Sponsorship | null>;
   remove(id: string): Promise<boolean>;
   // RF38: só os que estão no período no dia informado.
   listActive(day: string, position?: SponsorshipPosition): Promise<Sponsorship[]>;

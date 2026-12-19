@@ -10,6 +10,7 @@ export type SponsorshipAdminResult = {
   endsOn: string;
   monthlyValue: number | null;
   createdBy: string;
+  updatedBy: string | null;
   createdAt: Date;
   updatedAt: Date;
   // Se está no ar hoje, no fuso de negócio.

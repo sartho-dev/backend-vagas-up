@@ -23,10 +23,11 @@ export class App {
     this._app.use(helmet());
 
     const corsOptions = {
-      origin: [
-        "http://localhost:5173", // URL padrão do Vite/React
-        // Adicionar as URLs do frontend de vagas aqui futuramente
-      ],
+      // O front em produção vem de APP_BASE_URL (o mesmo endereço dos
+      // links dos e-mails); o Vite local continua liberado para o dev.
+      origin: Array.from(
+        new Set(["http://localhost:5173", new URL(config.appBaseUrl).origin]),
+      ),
       methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE"],
       credentials: true,
       optionsSuccessStatus: 200,

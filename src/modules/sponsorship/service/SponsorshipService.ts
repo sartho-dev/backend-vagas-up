@@ -35,6 +35,7 @@ function toAdminResult(
     endsOn: sponsorship.endsOn,
     monthlyValue: sponsorship.monthlyValue,
     createdBy: sponsorship.createdBy,
+    updatedBy: sponsorship.updatedBy,
     createdAt: sponsorship.createdAt,
     updatedAt: sponsorship.updatedAt,
     activeToday: isActive(sponsorship, day),
@@ -93,6 +94,7 @@ export class SponsorshipService {
   }
 
   async updateService(
+    adminId: string,
     id: string,
     input: UpdateSponsorshipInput,
   ): Promise<SponsorshipAdminResult> {
@@ -105,7 +107,7 @@ export class SponsorshipService {
     const endsOn = input.endsOn ?? current.endsOn;
     if (endsOn < startsOn) throw new AppError(PERIOD_MESSAGE, 400);
 
-    const updated = await this.repository.update(id, input, this.now());
+    const updated = await this.repository.update(id, input, adminId, this.now());
     if (!updated) throw new AppError(NOT_FOUND, 404);
     return toAdminResult(updated, this.today());
   }

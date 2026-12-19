@@ -86,7 +86,7 @@ Ao citar requisito, use o ID do SRS (RF10, RN-C3…). Ao nomear código, use a c
 | 24 | Central de Segurança e páginas públicas | RF36, RF40 | 12 | **Fechada** |
 | 25 | Patrocínios | RF38 | 12 | **Fechada** |
 | 26 | Compartilhamento e origem de acesso | RF42, RF43 | 15 | **Fechada** (arte em SVG; PNG no navegador) |
-| 27 | Documentação e entrega | RNF02, RNF05 | todas | A fazer |
+| 27 | Documentação e entrega | RNF02, RNF05 | todas | **Fechada** (envio do backup depende do rclone configurado na VPS) |
 
 **Ondas sugeridas**
 1. **Base de contas** — 03, 04, 05, 06, 07. ← *onda atual*

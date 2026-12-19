@@ -112,7 +112,12 @@ describe("RF38 — cadastro pelo administrador", () => {
       .set(authHeader(adminJwt))
       .send({ position: "rodape", monthlyValue: null })
       .expect(200);
-    expect(updated.body.data).toMatchObject({ position: "rodape", monthlyValue: null });
+    expect(updated.body.data).toMatchObject({
+      position: "rodape",
+      monthlyValue: null,
+      // RNF07: a alteração registra quem fez.
+      updatedBy: adminId,
+    });
 
     await ctx.request.delete(`${ADMIN}/${id}`).set(authHeader(adminJwt)).expect(204);
     await ctx.request.delete(`${ADMIN}/${id}`).set(authHeader(adminJwt)).expect(404);

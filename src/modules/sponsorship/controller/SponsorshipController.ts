@@ -36,7 +36,8 @@ export class SponsorshipController {
   updateController = asyncHandler(async (req: Request, res: Response) => {
     const { id } = sponsorshipIdParamSchema.parse(req.params);
     const input = updateSponsorshipSchema.parse(req.body);
-    const data = await this.sponsorships.updateService(id, input);
+    const { accountId } = getAuth(res);
+    const data = await this.sponsorships.updateService(accountId, id, input);
     res.status(200).json({ status: "success", data } satisfies ApiResponse);
   });
 
