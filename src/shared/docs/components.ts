@@ -46,6 +46,10 @@ import {
   createApplicationSchema,
   updateApplicationSituationSchema,
 } from "../../modules/application/validators/ApplicationValidator";
+import {
+  createSponsorshipSchema,
+  updateSponsorshipSchema,
+} from "../../modules/sponsorship/validators/SponsorshipValidator";
 import { createContactSchema } from "../../modules/talent/validators/TalentValidator";
 import {
   createReportSchema,
@@ -102,6 +106,10 @@ const requestSchemas = {
   // denúncias
   CreateReport: createReportSchema,
   JudgeReports: judgeReportsSchema,
+
+  // patrocínios
+  CreateSponsorship: createSponsorshipSchema,
+  UpdateSponsorship: updateSponsorshipSchema,
 
   // pagamento
   ConfirmPayment: confirmPaymentSchema,
