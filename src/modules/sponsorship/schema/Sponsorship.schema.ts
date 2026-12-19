@@ -64,6 +64,14 @@ export class Sponsorship {
   @Column({ name: "created_by", type: "uuid" })
   createdBy: string;
 
+  // RNF07: quem fez a última alteração. Nulo enquanto ninguém alterou.
+  @ManyToOne(() => Admin, { nullable: true, onDelete: "RESTRICT" })
+  @JoinColumn({ name: "updated_by" })
+  updatedByAdmin: Admin | null;
+
+  @Column({ name: "updated_by", type: "uuid", nullable: true })
+  updatedBy: string | null;
+
   @Column({ name: "created_at", type: "timestamptz", default: () => "now()" })
   createdAt: Date;
 

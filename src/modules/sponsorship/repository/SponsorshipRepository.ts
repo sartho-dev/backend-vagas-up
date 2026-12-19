@@ -34,11 +34,12 @@ export class SponsorshipRepository implements ISponsorshipRepository {
   async update(
     id: string,
     data: Partial<SponsorshipData>,
+    updatedBy: string,
     now: Date,
   ): Promise<Sponsorship | null> {
     const result = await this.repository.update(
       { id },
-      { ...data, updatedAt: now },
+      { ...data, updatedBy, updatedAt: now },
     );
     if (!result.affected) return null;
     return await this.findById(id);

@@ -1,6 +1,6 @@
 # Estagia CG — back-end
 
-API da plataforma de vagas de estágio: estudantes se candidatam, responsáveis publicam vagas por suas empresas e administradores mantêm cursos, modalidades e contas.
+API da plataforma de vagas de estágio, emprego e jovem aprendiz de Campo Grande. Candidatos se candidatam e mantêm o perfil; responsáveis publicam vagas pelos seus anunciantes; administradores verificam anunciantes, conferem pagamentos, julgam denúncias e cadastram patrocínios.
 
 Node 22 · TypeScript 5.9 · Express 5 · TypeORM · PostgreSQL 15 · Vitest
 
@@ -55,13 +55,19 @@ A senha segue a RN-A5 (10 a 64 caracteres, limite de 72 bytes do bcrypt).
 
 | Prefixo | Quem acessa |
 |---|---|
-| `/api/v1/auth` | público (login) |
+| `/api/v1/auth` | público (login, recuperação de senha) |
 | `POST /api/v1/students` | público (cadastro) |
-| `/api/v1/students/me/*` | candidatos apenas |
+| `/api/v1/students/me/*` | candidatos (perfil, formações, candidaturas) |
 | `GET /api/v1/courses` | público (lista de cursos) |
 | `POST /api/v1/advertisers` | público (cadastro de anunciante) |
-| `/api/v1/advertisers/me/*` | responsáveis apenas |
-| `/api/v1/admin/*` | administradores apenas |
+| `/api/v1/advertisers/me/*` | responsáveis (anunciante, equipe, verificação) |
+| `/api/v1/vacancies/*` | responsáveis (vagas, pagamento, candidaturas recebidas) |
+| `/api/v1/talent/*` | responsáveis de anunciante verificado (banco de talentos) |
+| `/api/v1/reports` | candidatos e responsáveis (denunciar vaga) |
+| `/api/v1/notifications/*` | candidatos e responsáveis (sino) |
+| `/api/v1/public/*` | público: busca e página de vagas, mural, patrocínios, Central de Segurança, "Anuncie aqui" |
+| `/compartilhar/vagas/:slug` | público (cartão de prévia com Open Graph) |
+| `/api/v1/admin/*` | administradores |
 
 Rotas do próprio perfil:
 
@@ -160,7 +166,7 @@ O selo de verificação é o que libera vaga paga, banco de talentos e o própri
 - **Recusado pode pedir de novo**, e o novo pedido limpa a decisão anterior. Enquanto não pedir, o admin não decide de novo (409).
 - A consulta pública depende de `CNPJ_LOOKUP_BASE_URL`. Vazia, o container usa o `UnavailableCnpjLookup`, e a rota responde `found: false` — a API sobe numa máquina sem acesso externo. Os testes injetam o `TestCnpjLookup`.
 
-> **Ainda não implementado (depende das vagas, task 13):** o limite de 3 vagas abertas para PF (RN-V3a), o bloqueio de publicação paga para não verificado (RN-V4) e a exibição do selo e o acesso ao banco de talentos (RN-V5). O estado da verificação já está gravado e consultável; falta o lado que o consome.
+O limite de 3 vagas abertas para PF (RN-V3a), o bloqueio de publicação paga para não verificado (RN-V4) e o selo nas vagas vieram com as vagas (task 13 e 15); o acesso ao banco de talentos só para verificado (RN-V5), com a task 18.
 
 ---
 
@@ -227,7 +233,7 @@ A arte para o Instagram sai em `GET /api/v1/admin/vacancies/:id/art?format=post|
 
 ## Documentação da API
 
-O Swagger fica em http://localhost:3001/api-docs e cobre as 40 operações da API.
+O Swagger fica em http://localhost:3001/api-docs e cobre as 80 operações da API. O token é declarado como `http`/`bearer` com `bearerFormat: opaque`, **nunca** `JWT`: a sessão é um token opaco guardado no banco (RN-A3), e declarar JWT faria ferramentas tentarem decodificá-lo.
 
 **Os corpos de requisição são gerados dos mesmos schemas Zod que validam**, via `z.toJSONSchema` (Zod 4, alvo `openapi-3.0`), registrados em [`src/shared/docs/components.ts`](src/shared/docs/components.ts). Documentação escrita à mão mente em silêncio — alguém muda o validator, o comentário fica para trás, e o front confia no que está errado. Gerando da mesma fonte, a divergência deixa de ser possível.
 
@@ -309,6 +315,75 @@ Convenções:
 - **Link de currículo** (RN-C10): só `https` e só de domínios permitidos (Google Drive, OneDrive, Dropbox, LinkedIn, GitHub, Canva). O sistema **nunca armazena o arquivo**.
 - **CPF** (Anexo A): o candidato vê o próprio, o administrador vê todos, o anunciante **nunca**. O helper `maskCpf` existe para a trava do anunciante (tasks 17 e 18).
 - **Telefone é opcional** (RF10) e cada número carrega a marca de WhatsApp (RN-C11).
+
+---
+
+## Entrega e operação
+
+### Variáveis de ambiente
+
+Todas estão no [`.env.example`](.env.example). As que mudam por ambiente:
+
+| variável | para quê |
+|---|---|
+| `DB_*` | conexão com o Postgres |
+| `APP_BASE_URL` | endereço do front: links dos e-mails, redirecionamento do compartilhamento e origem liberada no CORS |
+| `SHARE_BASE_URL` | endereço público desta API, usado no `shareUrl` das vagas |
+| `SMTP_*`, `EMAIL_FROM` | envio de e-mail; sem `SMTP_HOST`/`SMTP_USER` o e-mail vai para o log |
+| `CNPJ_LOOKUP_BASE_URL` | consulta pública de CNPJ na verificação; vazia, a consulta responde `found: false` |
+| `DAILY_JOBS_INTERVAL_MS` | rotina diária dentro da API; `0` desliga (use o cron) |
+| `OG_IMAGE_URL` | imagem padrão do cartão de prévia |
+| `TRUST_PROXY_HOPS` | quantos proxies há na frente da API (IP real no bloqueio de login) |
+
+### Scripts
+
+| script | o que faz |
+|---|---|
+| `npm run migration:run` / `migration:revert` | aplica / desfaz a última migration |
+| `npm run seed:admin` | cria o primeiro administrador |
+| `npm run jobs:daily` | roda a rotina diária uma vez (para cron) |
+| `scripts/backup-db.sh` | backup do banco fora da VPS, com retenção de 30 dias |
+
+### HTTPS (RNF02)
+
+A API não termina TLS: fica atrás de um proxy reverso (Nginx, Caddy ou o balanceador da nuvem) que serve HTTPS e repassa para a porta 3000. O `helmet` já envia `Strict-Transport-Security`, e `TRUST_PROXY_HOPS` precisa bater com o número de proxies para o Express enxergar o IP real. O front e o `SHARE_BASE_URL` devem usar `https://` em produção.
+
+### Backup diário (SRS 2.3, RN-L5)
+
+[`scripts/backup-db.sh`](scripts/backup-db.sh) faz `pg_dump -Fc` do container do banco, confere que o arquivo é restaurável (`pg_restore --list`), envia para `BACKUP_REMOTE` com o [rclone](https://rclone.org) e apaga, lá e localmente, os backups com mais de 30 dias. O prazo de 30 dias é o que a política de privacidade promete (RN-L5). Sem `BACKUP_REMOTE`, o dump é feito, mas o script sai com erro, para o cron acusar que o backup ficou só na VPS.
+
+```bash
+# na VPS, uma vez: instale o rclone e configure o destino (ex.: Backblaze B2)
+rclone config
+# crontab -e
+0 3 * * *  BACKUP_REMOTE=b2:estagia-backups /app/scripts/backup-db.sh >> /var/log/estagia-backup.log 2>&1
+```
+
+Para restaurar:
+
+```bash
+docker exec -i postgres_estagiovagas pg_restore -U "$DB_USERNAME" -d "$DB_DATABASE" --clean --if-exists < arquivo.dump
+```
+
+### Auditoria (RNF07)
+
+| o que | quem e quando |
+|---|---|
+| mudança de situação da candidatura | `application_history`: situação anterior e nova, autor (vazio = sistema), observação, data |
+| verificação do anunciante | `advertisers.verified_by`, `verified_at`, método e motivo da recusa |
+| conferência de pagamento | `payments.decided_by`, `decided_at` |
+| julgamento de denúncia | `reports.resolved_by`, `resolved_at` |
+| preço de vaga e configuração | `vacancy_prices.updated_by`, `settings.updated_by` |
+| patrocínio | `sponsorships.created_by`, `updated_by` |
+| criação de administrador | `admins.created_by` |
+
+### Acessibilidade e responsividade (RNF05)
+
+São metas do front. Do lado da API: as mensagens de erro vêm em português e prontas para mostrar, o mural devolve os dados para o esqueleto de carregamento (RNF04), e a Central de Segurança vem como conteúdo estruturado (títulos e itens), para o front montar com a semântica certa.
+
+### Fora da v1
+
+A exclusão de conta por anonimização (TASK 23) depende da pendência P5 do SRS (encarregado de dados, canal do titular e textos de termos e política). O resto do que ficou fora está na seção 9.3 do SRS.
 
 ---
 

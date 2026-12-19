@@ -52,6 +52,7 @@ import { Notifications1797630000000 } from "./migrations/1797630000000-Notificat
 import { VacancyExpiryWarnings1797640000000 } from "./migrations/1797640000000-VacancyExpiryWarnings";
 import { Sponsorships1797650000000 } from "./migrations/1797650000000-Sponsorships";
 import { AccessOriginStats1797660000000 } from "./migrations/1797660000000-AccessOriginStats";
+import { SponsorshipsUpdatedBy1797670000000 } from "./migrations/1797670000000-SponsorshipsUpdatedBy";
 
 // Define a pasta base dependendo do ambiente
 const baseDir = path.join(__dirname, "../../");
@@ -120,6 +121,7 @@ export const AppDataSource = new DataSource({
     VacancyExpiryWarnings1797640000000,
     Sponsorships1797650000000,
     AccessOriginStats1797660000000,
+    SponsorshipsUpdatedBy1797670000000,
   ],
 
   // Isso força o SSL necessário para o Google Cloud SQL
