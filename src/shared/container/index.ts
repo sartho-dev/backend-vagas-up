@@ -94,6 +94,11 @@ import { Sponsorship } from "../../modules/sponsorship/schema/Sponsorship.schema
 import { SponsorshipRepository } from "../../modules/sponsorship/repository/SponsorshipRepository";
 import { SponsorshipService } from "../../modules/sponsorship/service/SponsorshipService";
 import { SponsorshipController } from "../../modules/sponsorship/controller/SponsorshipController";
+import { AccessOriginRepository } from "../../modules/origin/repository/AccessOriginRepository";
+import { AccessOriginService } from "../../modules/origin/service/AccessOriginService";
+import { AccessOriginController } from "../../modules/origin/controller/AccessOriginController";
+import { ShareService } from "../../modules/share/service/ShareService";
+import { ShareController } from "../../modules/share/controller/ShareController";
 import { ReportController } from "../../modules/report/controller/ReportController";
 
 export type ContainerOptions = {
@@ -123,6 +128,12 @@ export function buildContainer(options: ContainerOptions = {}) {
     AppDataSource,
     emailSender,
   );
+  // Task 26 (RF43): contagem agregada por origem.
+  const accessOriginService = new AccessOriginService(
+    new AccessOriginRepository(AppDataSource),
+    config.timezone,
+  );
+
   const notificationController = new NotificationController(
     new NotificationService(
       new NotificationRepository(AppDataSource.getRepository(Notification)),
@@ -277,8 +288,18 @@ export function buildContainer(options: ContainerOptions = {}) {
   // Task 15: a busca e a página pública (RF14, RF42). Service separado do
   // VacancyService de propósito: aquele é o fluxo do anunciante sobre as
   // vagas dele, este não tem identidade nenhuma.
+  // Task 26 (RF42): página de compartilhamento e arte da vaga.
+  const shareService = new ShareService(vacancyRepository, advertiserRepository, {
+    appBaseUrl: config.appBaseUrl,
+    shareBaseUrl: config.shareBaseUrl,
+    ogImageUrl: config.ogImageUrl,
+  });
+  const shareController = new ShareController(shareService);
+
   const publicVacancyController = new PublicVacancyController(
-    new PublicVacancyService(vacancyRepository),
+    new PublicVacancyService(vacancyRepository, accessOriginService, (slug) =>
+      shareService.shareUrl(slug),
+    ),
   );
 
   // Task 19: mural público de candidatos (RF19). Service/repositório
@@ -300,6 +321,7 @@ export function buildContainer(options: ContainerOptions = {}) {
       formationRepository,
       responsibleRepository,
       notificationDispatcher,
+      accessOriginService,
     ),
   );
 
@@ -389,6 +411,8 @@ export function buildContainer(options: ContainerOptions = {}) {
     vacancyMaintenanceService,
     infoController,
     sponsorshipController,
+    shareController,
+    accessOriginController: new AccessOriginController(accessOriginService),
     vacancyPriceService,
     settingService,
     authenticate,

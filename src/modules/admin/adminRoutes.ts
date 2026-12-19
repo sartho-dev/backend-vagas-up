@@ -7,6 +7,8 @@ import { paymentAdminRoutes } from "../payment/paymentRoutes";
 import { pricingAdminRoutes } from "../pricing/pricingRoutes";
 import { reportAdminRoutes } from "../report/reportAdminRoutes";
 import { sponsorshipAdminRoutes } from "../sponsorship/sponsorshipRoutes";
+import { shareAdminRoutes } from "../share/shareRoutes";
+import { accessOriginAdminRoutes } from "../origin/accessOriginRoutes";
 
 export function adminRoutes(container: Container): Router {
   const router = Router();
@@ -251,6 +253,10 @@ export function adminRoutes(container: Container): Router {
   router.use("/reports", reportAdminRoutes(container));
   // RF38: cadastro de patrocínios.
   router.use("/sponsorships", sponsorshipAdminRoutes(container));
+  // RF42: arte da vaga para o Instagram.
+  router.use("/vacancies", shareAdminRoutes(container));
+  // RF43: visitas e candidaturas por origem.
+  router.use("/access-origins", accessOriginAdminRoutes(container));
 
   // RF39 e CONFIGURACAO: preços das vagas e configurações do sistema.
   // Monta em /api/v1/admin/vacancy-prices e /api/v1/admin/settings.

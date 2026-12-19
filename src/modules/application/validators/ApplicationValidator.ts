@@ -6,6 +6,10 @@ import { ApplicationSituation } from "../types/ApplicationEnums";
 export const createApplicationSchema = z
   .object({
     vacancyId: z.uuid("Id de vaga inválido"),
+    // RF43: a origem do link pelo qual a pessoa chegou, que o front guarda e
+    // repassa. Só entra na contagem agregada — não é gravada na candidatura.
+    // Valor fora do padrão é ignorado, não recusado.
+    origem: z.string().max(60).optional(),
   })
   .strict();
 

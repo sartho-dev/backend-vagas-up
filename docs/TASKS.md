@@ -85,7 +85,7 @@ Ao citar requisito, use o ID do SRS (RF10, RN-C3…). Ao nomear código, use a c
 | 23 | Exclusão de conta por anonimização | RF18, RN-L1 a RN-L6 | 16 | **Bloqueada** (D3, P5) |
 | 24 | Central de Segurança e páginas públicas | RF36, RF40 | 12 | **Fechada** |
 | 25 | Patrocínios | RF38 | 12 | **Fechada** |
-| 26 | Compartilhamento e origem de acesso | RF42, RF43 | 15 | A fazer |
+| 26 | Compartilhamento e origem de acesso | RF42, RF43 | 15 | **Fechada** (arte em SVG; PNG no navegador) |
 | 27 | Documentação e entrega | RNF02, RNF05 | todas | A fazer |
 
 **Ondas sugeridas**

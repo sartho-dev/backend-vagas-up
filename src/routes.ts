@@ -13,6 +13,7 @@ import { reportRoutes } from "./modules/report/reportRoutes";
 import { notificationRoutes } from "./modules/notification/notificationRoutes";
 import { infoRoutes } from "./modules/info/infoRoutes";
 import { publicSponsorshipRoutes } from "./modules/sponsorship/sponsorshipRoutes";
+import { sharePageRoutes } from "./modules/share/shareRoutes";
 import { Container } from "./shared/container";
 
 export default function routesMain(container: Container): Router {
@@ -33,6 +34,9 @@ export default function routesMain(container: Container): Router {
   // RF36 / RF40: Central de Segurança e "Anuncie aqui", sem login.
   router.use("/api/v1/public/sponsorships", publicSponsorshipRoutes(container));
   router.use("/api/v1/public", infoRoutes(container));
+  // RF42: página com Open Graph para o cartão de prévia. Fora de /api: é o
+  // link que circula no WhatsApp e no Instagram.
+  router.use("/compartilhar/vagas", sharePageRoutes(container));
   // RF31: denúncia de vaga por qualquer usuário logado (candidato ou
   // responsável). O router fica fora de `/vacancies`, exclusivo do
   // responsável.
