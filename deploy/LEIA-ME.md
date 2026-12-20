@@ -65,3 +65,5 @@ configure o remote, preencha `BACKUP_REMOTE` e troque `BACKUP_LOCAL_ONLY` para
 
 1. DNS: `A @` e `A api` → `189.24.31.22`, `CNAME www` → `vagasup.com.br`.
 2. HTTPS: `certbot --nginx --redirect -d vagasup.com.br -d www.vagasup.com.br -d api.vagasup.com.br`
+3. HTTP/2 (o certbot cria os blocos 443 sem ele): rode uma vez, como root,
+   `sed -i 's/listen 443 ssl; # managed by Certbot/listen 443 ssl http2; # managed by Certbot/' /empresa/infraestrutura/nginx/vagasup.conf && nginx -t && systemctl reload nginx`.
