@@ -1,6 +1,28 @@
+# Nada disso entra no contexto do build da imagem.
+.git
 node_modules
 dist
-.git
+coverage
+test
+docs
+scripts/*
+!scripts/alerts-worker.cjs
+sessao
+*.md
+repomix-output*
+repomix-structure*
+repomix-grillme*
+
+# Segredos: o .env é passado ao container em tempo de execução (env_file),
+# nunca copiado para a imagem.
 .env
 .env.*
-*.log
+!.env.example
+*.pem
+*.key
+
+# Ferramentas locais
+.claude
+.codex
+.vscode
+.idea

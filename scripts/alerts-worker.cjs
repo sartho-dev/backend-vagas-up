@@ -4,7 +4,7 @@ const { resolve } = require('node:path')
 let encerrando = false
 let timer
 function programar() {
-  const processo = spawn(process.execPath, [resolve(__dirname, '../dist/src/modules/public/sendAlerts.js')], { stdio: 'inherit' })
+  const processo = spawn(process.execPath, [resolve(__dirname, '../dist/modules/public/sendAlerts.js')], { stdio: 'inherit' })
   processo.on('error', () => console.error('Não foi possível executar o processo de alertas.'))
   processo.on('close', codigo => {
     if (codigo !== 0) console.error('Rotina de alertas terminou com código', codigo)

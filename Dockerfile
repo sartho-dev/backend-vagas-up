@@ -1,28 +1,32 @@
-# FASE 1: Construção
-FROM node:22 AS builder  
-WORKDIR /app  
-COPY package*.json ./  
-RUN npm ci  
-COPY . .  
-RUN npm run build  
+# Imagem de produção. Desenvolvimento usa o Dockerfile.dev.
 
-# FASE 2: Produção (Leve e rápida)
-FROM node:22-slim  
+# FASE 1: compila o TypeScript (precisa das dependências de desenvolvimento).
+FROM node:22 AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY tsconfig.json tsconfig.build.json ./
+COPY src ./src
+RUN npm run build
 
-# Removi o apt-get install de bibliotecas gráficas e Puppeteer para manter a imagem da API enxuta.
-# (Se o seu sistema de vagas for gerar relatórios em PDF usando Puppeteer no futuro, 
-# cole aquele bloco RUN apt-get aqui novamente).
+# FASE 2: só o JS compilado e as dependências de produção.
+FROM node:22-slim
+WORKDIR /app
 
-WORKDIR /app  
+ENV NODE_ENV=production
+# O fuso de negócio vem de APP_TIMEZONE (padrão America/Campo_Grande) e o
+# main.ts o aplica ao processo; este TZ só vale para ferramentas do container.
+ENV TZ=America/Campo_Grande
 
-# Copia apenas o que importa da Fase 1 para a imagem final
-COPY --from=builder /app/node_modules ./node_modules  
-COPY --from=builder /app/scripts ./scripts
-COPY --from=builder /app/dist ./dist  
-COPY package*.json ./  
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
-ENV NODE_ENV=production  
-ENV TZ=America/Sao_Paulo  
-EXPOSE 3000  
+COPY --from=builder /app/dist ./dist
+COPY scripts/alerts-worker.cjs ./scripts/
+# Script de backup e afins ficam fora da imagem: rodam na VPS, não aqui.
 
-CMD ["node", "dist/src/main.js"]
+# Não roda como root.
+USER node
+
+EXPOSE 3000
+CMD ["node", "dist/main.js"]

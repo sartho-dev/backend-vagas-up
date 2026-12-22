@@ -7,14 +7,11 @@ async function run() {
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) throw new Error("Configure VAPID");
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
   await db.initialize();
-  // Também encerra as vagas expiradas quando o agendador é executado.
   const runner = db.createQueryRunner();
   await runner.connect();
   try {
     const [lock] = await runner.query("SELECT pg_try_advisory_lock(1798000000) AS acquired");
     if (!lock.acquired) return;
-    await runner.query(`UPDATE vacancies SET situation='encerrada',closed_at=now()
-      WHERE situation='aberta' AND expires_at <= now()`);
     const alerts = await runner.query(`SELECT a.*, now() AS until FROM vacancy_alerts a
       INNER JOIN students s ON s.id = a.student_id WHERE s.active`);
     for (const a of alerts) {

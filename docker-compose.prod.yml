@@ -1,0 +1,48 @@
+# Produção (VPS). Desenvolvimento usa o docker-compose.yml.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml exec api npm run migration:run:prod
+#
+# O banco NÃO publica porta: só a API o alcança, pela rede interna do compose.
+# A API publica a 3000 só em 127.0.0.1 — quem fala com a internet é o proxy
+# reverso com HTTPS (Caddy ou Nginx) na própria VPS.
+services:
+  db:
+    image: postgres:15
+    container_name: postgres_estagiovagas
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata_estagiovagas_prod:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api_estagio_vagas
+    restart: always
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Nome do serviço do banco na rede do compose.
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata_estagiovagas_prod:

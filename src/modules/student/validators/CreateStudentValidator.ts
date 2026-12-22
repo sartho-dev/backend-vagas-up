@@ -78,14 +78,19 @@ export const phoneSchema = z
   })
   .strict();
 
-export const phonesSchema = z
+// A lista em si, SEM valor padrão. O PATCH usa esta: no Zod 4 o `.default`
+// vale mesmo dentro de um `.optional()`, e um PATCH sem `phones` virava
+// `phones: []` e apagava os telefones da pessoa.
+export const phoneListSchema = z
   .array(phoneSchema)
   .max(5, "At most 5 phone numbers are allowed")
   .refine(
     (phones) => new Set(phones.map((p) => p.number)).size === phones.length,
     { message: "Duplicate phone numbers are not allowed" },
-  )
-  .default([]);
+  );
+
+// Cadastro: telefone é opcional (RF10), e sem ele a conta nasce sem nenhum.
+export const phonesSchema = phoneListSchema.default([]);
 
 // ============================================================================
 // Professional profile schemas (RF04) — optional, used on Update

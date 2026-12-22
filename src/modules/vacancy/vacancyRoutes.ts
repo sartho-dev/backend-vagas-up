@@ -9,6 +9,7 @@ import { AccountRole } from "../auth/types/AccountRole";
 export function vacancyRoutes(container: Container): Router {
   const router = Router();
   const vacancies = container.vacancyController;
+  const applications = container.applicationController;
 
   router.use(container.authenticate, authorize(AccountRole.RESPONSIBLE));
 
@@ -297,6 +298,97 @@ export function vacancyRoutes(container: Container): Router {
    *             schema: { $ref: "#/components/schemas/Error" }
    */
   router.delete("/:id", vacancies.deleteController);
+
+  // RF26: candidaturas na visão do anunciante. Ficam sob a vaga porque a
+  // posse é conferida no service a partir do responsável autenticado.
+  /**
+   * @swagger
+   * /api/v1/vacancies/{id}/applications:
+   *   get:
+   *     tags: [Candidaturas]
+   *     summary: Listar candidatos de uma vaga (RF26)
+   *     description: >
+   *       **RN-C8:** mostra nome, e-mail, telefone, cidade, escolaridade,
+   *       formações e perfil profissional do candidato. **Nunca o CPF nem a
+   *       data de nascimento completa.** Vaga de outro anunciante responde
+   *       **403** (critério da task 17).
+   *     security: [{ bearerAuth: [] }]
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema: { type: string, format: uuid }
+   *     responses:
+   *       200: { description: Candidaturas da vaga }
+   *       400: { $ref: "#/components/responses/BadRequest" }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403:
+   *         description: Vaga de outro anunciante
+   *         content:
+   *           application/json:
+   *             schema: { $ref: "#/components/schemas/Error" }
+   *       404: { $ref: "#/components/responses/NotFound" }
+   */
+  router.get(
+    "/:id/applications",
+    applications.listByVacancyController.bind(applications),
+  );
+  /**
+   * @swagger
+   * /api/v1/vacancies/{id}/applications/{applicationId}:
+   *   patch:
+   *     tags: [Candidaturas]
+   *     summary: Mudar a situação de uma candidatura (RF26)
+   *     description: >
+   *       O anunciante faz **entrevista**, **aprovação** e **rejeição**;
+   *       cancelamento é só do candidato (RN-C6) e é recusado aqui com 400.
+   *       A observação é opcional e visível ao candidato; omiti-la preserva a
+   *       atual, `null` a limpa.
+   *
+   *       **RN-C6:** Em análise → Entrevista → Aprovada; de Em análise ou
+   *       Entrevista para Rejeitada. Transição fora da ordem ou a partir de
+   *       situação final responde 409.
+   *
+   *       **RN-C7:** aprovar além do número de posições responde 409, com
+   *       lock na vaga inclusive sob concorrência. Vaga de outro anunciante
+   *       responde 403; candidatura de outra vaga do próprio anunciante
+   *       responde 404. Cada mudança grava autor, data e observação no
+   *       histórico (RNF07).
+   *     security: [{ bearerAuth: [] }]
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema: { type: string, format: uuid }
+   *       - in: path
+   *         name: applicationId
+   *         required: true
+   *         schema: { type: string, format: uuid }
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema: { $ref: "#/components/schemas/UpdateApplicationSituation" }
+   *     responses:
+   *       200: { description: Candidatura atualizada }
+   *       400: { $ref: "#/components/responses/BadRequest" }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403:
+   *         description: Vaga de outro anunciante
+   *         content:
+   *           application/json:
+   *             schema: { $ref: "#/components/schemas/Error" }
+   *       404: { $ref: "#/components/responses/NotFound" }
+   *       409:
+   *         description: Transição inválida ou número de posições atingido
+   *         content:
+   *           application/json:
+   *             schema: { $ref: "#/components/schemas/Error" }
+   */
+  router.patch(
+    "/:id/applications/:applicationId",
+    applications.updateSituationController.bind(applications),
+  );
 
   return router;
 }

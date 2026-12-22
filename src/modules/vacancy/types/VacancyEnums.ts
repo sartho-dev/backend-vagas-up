@@ -63,3 +63,17 @@ export const VACANCY_VALIDITY_DAYS = 60;
 // RN-V3a: anunciante PF tem no máximo 3 vagas ABERTAS ao mesmo tempo,
 // mesmo verificado e pagando.
 export const INDIVIDUAL_OPEN_VACANCY_LIMIT = 3;
+
+// RN-VG9: a vaga NÃO define faixa de idade — anúncio com limite de idade é
+// prática discriminatória (Lei 9.029/1995). O que existe é `requiresAdult`,
+// e a idade do candidato é conferida na CANDIDATURA (task 16), com estes
+// limites:
+// - jovem aprendiz: 14 a 24 anos (CLT art. 428, redação da RN-VG9);
+// - emprego e estágio sem `requiresAdult`: a partir de 16 anos;
+// - qualquer tipo com `requiresAdult`: a partir de 18 anos.
+// Ficam aqui, ao lado do resto das regras da vaga, para o teste e o
+// service da candidatura lerem o mesmo número.
+export const APPRENTICE_MIN_AGE = 14;
+export const APPRENTICE_MAX_AGE = 24;
+export const MIN_WORK_AGE = 16;
+export const ADULT_AGE = 18;

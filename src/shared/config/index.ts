@@ -40,6 +40,14 @@ export const config = {
   // Task 05: monta os links dos e-mails (reset, convite, confirmação).
   appBaseUrl: process.env.APP_BASE_URL || "http://localhost:5173",
 
+  // Task 26 (RF42): endereço público DESTA API, de onde sai a página de
+  // compartilhamento com Open Graph (`/compartilhar/vagas/:slug`).
+  shareBaseUrl:
+    process.env.SHARE_BASE_URL ||
+    `http://localhost:${Number(process.env.PORT) || 3000}`,
+  // Imagem padrão do cartão de prévia (og:image). Vazia, o cartão é só texto.
+  ogImageUrl: process.env.OG_IMAGE_URL || "",
+
   db: {
     host: process.env.DB_HOST || "localhost",
     port: Number(process.env.DB_PORT) || 5432,
@@ -57,4 +65,11 @@ export const config = {
   },
 
   sentryDsn: process.env.SENTRY_DSN || "",
+
+  // Task 22: intervalo da rotina diária dentro do processo da API. 0 desliga
+  // (use o cron com `npm run jobs:daily`). Nos testes fica sempre desligada.
+  dailyJobsIntervalMs:
+    process.env.NODE_ENV === "test"
+      ? 0
+      : Number(process.env.DAILY_JOBS_INTERVAL_MS ?? 3_600_000),
 };

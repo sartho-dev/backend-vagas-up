@@ -8,6 +8,7 @@ import {
 import { SettingService } from "../../pricing/service/SettingService";
 import { SettingKey } from "../../pricing/types/PricingEnums";
 import { VacancyPriceService } from "../../pricing/service/VacancyPriceService";
+import { NotificationEmailDispatcher } from "../../notification/service/NotificationEmailDispatcher";
 import { IPendingPaymentNotifier } from "../interfaces/IPendingPaymentNotifier";
 import { IVacancyRepository } from "../interfaces/IVacancyRepository";
 import { Vacancy } from "../schema/Vacancy.schema";
@@ -82,6 +83,8 @@ export class VacancyService {
     private prices: VacancyPriceService,
     private settings: SettingService,
     private paymentNotifier: IPendingPaymentNotifier,
+    // RF35: e-mail das notificações gravadas no encerramento.
+    private notifications: NotificationEmailDispatcher,
   ) {}
 
   // A sessão identifica o RESPONSÁVEL; a vaga pertence ao anunciante dele.
@@ -265,19 +268,23 @@ export class VacancyService {
 
     // RN-P3: a paga espera o PIX; a gratuita não tem o que esperar e abre
     // na hora. Quem publica a paga é a task 14, ao confirmar o pagamento.
-    const updated = free
-      ? await this.repository.transition(id, {
-          situation: VacancySituation.OPEN,
-          free: true,
-          value,
-          publishedAt: now,
-          expiresAt: expiryFrom(now),
-        })
-      : await this.repository.transition(id, {
-          situation: VacancySituation.AWAITING_PAYMENT,
-          free: false,
-          value,
-        });
+    let updated: Vacancy | null;
+
+    if (free) {
+      // A gratuita não tem PIX a esperar, então abre aqui. `publish` gera o
+      // endereço público (RF42) — o mesmo método que a confirmação do PIX
+      // usa, para os dois caminhos publicarem igual.
+      updated = await this.repository.publish(id, now, expiryFrom(now), {
+        free: true,
+        value,
+      });
+    } else {
+      updated = await this.repository.transition(id, {
+        situation: VacancySituation.AWAITING_PAYMENT,
+        free: false,
+        value,
+      });
+    }
 
     if (!updated) {
       throw new AppError("Vaga não encontrada", 404);
@@ -341,33 +348,36 @@ export class VacancyService {
   // final e não reabre (RN-VG1) — para continuar contratando, publica-se
   // outra vaga, com novo pagamento (RN-VG3).
   //
-  // O cancelamento das candidaturas em andamento e o aviso aos candidatos
-  // (RN-VG2) ficam para a task 16, que cria a tabela.
+  // RN-VG2 / RN-C6: o encerramento cancela na mesma transação as
+  // candidaturas em andamento, com histórico de autor vazio = sistema.
+  // RF35: os candidatos afetados recebem notificação no site e e-mail.
   async closeOwnService(
     responsibleId: string,
     id: string,
   ): Promise<VacancyResult> {
     const advertiserId = await this.advertiserOf(responsibleId);
-    const vacancy = await this.ownedOrFail(id, advertiserId);
 
-    if (vacancy.situation === VacancySituation.CLOSED) {
-      throw new AppError("Vaga já encerrada", 409);
-    }
+    const outcome = await this.repository.closeOwn(
+      id,
+      advertiserId,
+      new Date(),
+    );
 
-    if (vacancy.situation === VacancySituation.DRAFT) {
-      throw new AppError("Rascunho não é encerrado, é excluído", 409);
-    }
-
-    const updated = await this.repository.transition(id, {
-      situation: VacancySituation.CLOSED,
-      closedAt: new Date(),
-    });
-
-    if (!updated) {
+    if (outcome.status === "not_found") {
       throw new AppError("Vaga não encontrada", 404);
     }
 
-    return toResult(updated);
+    if (outcome.status === "already_closed") {
+      throw new AppError("Vaga já encerrada", 409);
+    }
+
+    if (outcome.status === "draft") {
+      throw new AppError("Rascunho não é encerrado, é excluído", 409);
+    }
+
+    await this.notifications.dispatch(outcome.notificationIds);
+
+    return toResult(outcome.vacancy);
   }
 
   // RN-VG6: vaga sem candidaturas pode ser excluída; com candidaturas, só

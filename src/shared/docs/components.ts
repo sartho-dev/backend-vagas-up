@@ -42,6 +42,19 @@ import {
   patchVacancySchema,
   submitVacancySchema,
 } from "../../modules/vacancy/validators/VacancyValidator";
+import {
+  createApplicationSchema,
+  updateApplicationSituationSchema,
+} from "../../modules/application/validators/ApplicationValidator";
+import {
+  createSponsorshipSchema,
+  updateSponsorshipSchema,
+} from "../../modules/sponsorship/validators/SponsorshipValidator";
+import { createContactSchema } from "../../modules/talent/validators/TalentValidator";
+import {
+  createReportSchema,
+  judgeReportsSchema,
+} from "../../modules/report/validators/ReportValidator";
 
 // Os corpos de requisição são GERADOS dos mesmos schemas Zod que validam.
 //
@@ -82,6 +95,21 @@ const requestSchemas = {
   CreateVacancy: createVacancySchema,
   PatchVacancy: patchVacancySchema,
   SubmitVacancy: submitVacancySchema,
+
+  // candidaturas
+  CreateApplication: createApplicationSchema,
+  UpdateApplicationSituation: updateApplicationSituationSchema,
+
+  // banco de talentos
+  CreateContact: createContactSchema,
+
+  // denúncias
+  CreateReport: createReportSchema,
+  JudgeReports: judgeReportsSchema,
+
+  // patrocínios
+  CreateSponsorship: createSponsorshipSchema,
+  UpdateSponsorship: updateSponsorshipSchema,
 
   // pagamento
   ConfirmPayment: confirmPaymentSchema,
