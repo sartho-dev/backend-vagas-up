@@ -25,7 +25,7 @@ export class App {
     const corsOptions = {
       origin: [
         "http://localhost:5173", // URL padrão do Vite/React
-        // Adicionar as URLs do frontend de vagas aqui futuramente
+        ...(process.env.FRONTEND_ORIGINS ?? "").split(",").map(url => url.trim()).filter(Boolean),
       ],
       methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE"],
       credentials: true,

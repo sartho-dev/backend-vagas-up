@@ -17,6 +17,7 @@ WORKDIR /app
 
 # Copia apenas o que importa da Fase 1 para a imagem final
 COPY --from=builder /app/node_modules ./node_modules  
+COPY --from=builder /app/scripts ./scripts
 COPY --from=builder /app/dist ./dist  
 COPY package*.json ./  
 
@@ -24,5 +25,4 @@ ENV NODE_ENV=production
 ENV TZ=America/Sao_Paulo  
 EXPOSE 3000  
 
-# Certifique-se de que o caminho do build bate com o gerado pelo seu tsc (pode ser dist/index.js também)
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/src/main.js"]
