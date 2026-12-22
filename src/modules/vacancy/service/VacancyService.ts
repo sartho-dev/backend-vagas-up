@@ -208,6 +208,7 @@ export class VacancyService {
   async submitOwnService(
     responsibleId: string,
     id: string,
+    freeOnly = false,
   ): Promise<VacancyResult> {
     const advertiserId = await this.advertiserOf(responsibleId);
     const vacancy = await this.ownedOrFail(id, advertiserId);
@@ -234,6 +235,7 @@ export class VacancyService {
 
     const free = !(await this.repository.hasUsedFreeVacancy(advertiserId));
 
+    if (!free && freeOnly) throw new AppError("A vaga gratuita já foi utilizada. Atualize a página.", 409);
     // RN-P2 / RN-V4: só o verificado publica vaga PAGA. A barreira é aqui,
     // antes do PIX, para ninguém pagar e ser recusado depois.
     if (!free && advertiser.verification !== VerificationStatus.VERIFIED) {
