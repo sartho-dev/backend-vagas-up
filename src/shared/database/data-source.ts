@@ -1,4 +1,6 @@
 import "reflect-metadata";
+import { Hiring1798100000000 } from "./migrations/1798100000000-Hiring";
+import { Mobile1798000000000 } from "./migrations/1798000000000-Mobile";
 import { DataSource } from "typeorm";
 import path from "path";
 import { config } from "../config";
@@ -86,6 +88,8 @@ export const AppDataSource = new DataSource({
     VacancyPricesAndSettings1792548594503,
     Vacancies1792590388776,
     Payments1792606603699,
+    Mobile1798000000000,
+    Hiring1798100000000,
   ],
 
   // Isso força o SSL necessário para o Google Cloud SQL
