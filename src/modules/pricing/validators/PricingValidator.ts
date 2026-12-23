@@ -5,6 +5,14 @@ export const settingKeyParamSchema = z.object({
   key: z.enum(SettingKey, { error: "Chave de configuração inválida" }),
 });
 
+// Reais com até dois decimais. Mínimo de R$ 1,00: é o menor PIX que o
+// Abacate Pay cobra.
+const packagePrice = z
+  .string()
+  .trim()
+  .regex(/^\d{1,5}(\.\d{1,2})?$/, "Use reais com ponto, por exemplo 9.90")
+  .refine((v) => Number(v) >= 1, "O preço do pacote é de pelo menos R$ 1,00");
+
 // O valor de cada chave tem regra própria. Uma tabela chave-valor com
 // validação genérica aceitaria `javascript:` no link que o site mostra aos
 // anunciantes — a mesma armadilha que o campo `site` do anunciante evita.
@@ -22,13 +30,9 @@ const settingValueSchemas: Record<SettingKey, z.ZodType<string>> = {
     .trim()
     .min(1, "Informe o contato")
     .max(255, "O contato deve ter no máximo 255 caracteres"),
-  // Reais com até dois decimais. Mínimo de R$ 1,00: é o menor PIX que o
-  // Abacate Pay cobra, e um dia é a menor compra possível.
-  [SettingKey.BOOST_PRICE_PER_DAY]: z
-    .string()
-    .trim()
-    .regex(/^\d{1,5}(\.\d{1,2})?$/, "Use reais com ponto, por exemplo 1.00")
-    .refine((v) => Number(v) >= 1, "O preço por dia é de pelo menos R$ 1,00"),
+  [SettingKey.BOOST_PRICE_7_DAYS]: packagePrice,
+  [SettingKey.BOOST_PRICE_15_DAYS]: packagePrice,
+  [SettingKey.BOOST_PRICE_30_DAYS]: packagePrice,
 };
 
 // `null` apaga a configuração (volta a não configurada). String vazia não é

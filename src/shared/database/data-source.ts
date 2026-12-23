@@ -55,6 +55,7 @@ import { Sponsorships1797650000000 } from "./migrations/1797650000000-Sponsorshi
 import { AccessOriginStats1797660000000 } from "./migrations/1797660000000-AccessOriginStats";
 import { SponsorshipsUpdatedBy1797670000000 } from "./migrations/1797670000000-SponsorshipsUpdatedBy";
 import { VacancyBoosts1798200000000 } from "./migrations/1798200000000-VacancyBoosts";
+import { BoostPackages1798300000000 } from "./migrations/1798300000000-BoostPackages";
 import { VacancyBoost } from "../../modules/boost/schema/VacancyBoost.schema";
 
 // Define a pasta base dependendo do ambiente
@@ -127,6 +128,7 @@ export const AppDataSource = new DataSource({
     AccessOriginStats1797660000000,
     SponsorshipsUpdatedBy1797670000000,
     VacancyBoosts1798200000000,
+    BoostPackages1798300000000,
     Mobile1798000000000,
   ],
 

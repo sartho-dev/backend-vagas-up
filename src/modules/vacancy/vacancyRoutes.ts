@@ -224,9 +224,9 @@ export function vacancyRoutes(container: Container): Router {
    *     tags: [Acelerar vaga]
    *     summary: Estado do destaque da vaga
    *     description: >
-   *       Até quando a vaga está acelerada, o preço por dia (centavos),
-   *       quantos dias ainda cabem até a vaga sair do ar e o PIX em aberto, se
-   *       houver. Se há PIX em aberto, confere com o Abacate Pay e aplica o
+   *       Até quando a vaga está acelerada, os pacotes à venda (7, 15 e 30
+   *       dias, com o preço em centavos e se cabem antes de a vaga sair do
+   *       ar) e o PIX em aberto, se houver. Se há PIX em aberto, confere com o Abacate Pay e aplica o
    *       destaque caso o pagamento já tenha caído.
    *     security: [{ bearerAuth: [] }]
    *     parameters:
@@ -240,9 +240,10 @@ export function vacancyRoutes(container: Container): Router {
    *     tags: [Acelerar vaga]
    *     summary: Acelerar a vaga (gera o PIX)
    *     description: >
-   *       Gera um PIX no Abacate Pay de `days` × preço por dia (padrão
-   *       R$ 1,00). Quando o pagamento cai, a vaga sobe para o topo com o selo
-   *       de destaque pelo número de dias pago, sem passar do fim da vaga.
+   *       Gera um PIX no Abacate Pay do pacote escolhido em `days` (7, 15 ou
+   *       30 dias; padrão R$ 4,90, R$ 8,90 e R$ 14,90, configuráveis pelo
+   *       admin). Quando o pagamento cai, a vaga sobe para o topo com o selo
+   *       de destaque pelos dias do pacote.
    *       Devolve o "copia e cola" (`brCode`) e o QR Code (`qrCodeBase64`).
    *     security: [{ bearerAuth: [] }]
    *     parameters:
@@ -258,7 +259,7 @@ export function vacancyRoutes(container: Container): Router {
    *       401: { $ref: "#/components/responses/Unauthorized" }
    *       403: { $ref: "#/components/responses/Forbidden" }
    *       404: { $ref: "#/components/responses/NotFound" }
-   *       409: { description: Vaga fora do ar, ou dias além do fim da vaga }
+   *       409: { description: Vaga fora do ar, ou pacote que passa do fim da vaga }
    *       502: { description: Abacate Pay recusou ou não respondeu }
    *       503: { description: Pagamento não configurado no servidor }
    */

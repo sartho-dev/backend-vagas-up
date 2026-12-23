@@ -112,14 +112,14 @@ beforeEach(async () => {
 });
 
 describe("acelerar vaga — gerar o PIX", () => {
-  it("cobra dias × R$ 1,00 e devolve copia e cola e QR Code, sem destacar ainda", async () => {
+  it("cobra o preço do pacote e devolve copia e cola e QR Code, sem destacar ainda", async () => {
     const vacancy = await openVacancy();
 
     const res = await requestBoost(vacancy.id, 7).expect(201);
 
     expect(res.body.data).toMatchObject({
       days: 7,
-      amountCents: 700,
+      amountCents: 490,
       situation: BoostSituation.PENDING,
       boostEndsAt: null,
     });
@@ -127,50 +127,51 @@ describe("acelerar vaga — gerar o PIX", () => {
     expect(res.body.data.qrCodeBase64).toMatch(/^data:image\/png;base64,/);
 
     const enviado = ctx.pixGateway.created[0];
-    expect(enviado.amountCents).toBe(700);
+    expect(enviado.amountCents).toBe(490);
     expect(enviado.externalId).toBe(res.body.data.id);
     expect(enviado.metadata).toEqual({ boostId: res.body.data.id, vacancyId: vacancy.id });
 
     expect((await reload(vacancy.id)).boostedUntil).toBeNull();
   });
 
-  it("usa o preço por dia configurado pelo admin", async () => {
+  it("usa o preço do pacote configurado pelo admin", async () => {
     const admin = await createAdmin(ctx.dataSource, ctx.hasher);
     const adminJwt = (await loginAs(ctx, admin.email, DEFAULT_PASSWORD)).token;
     await ctx.request
-      .patch(`/api/v1/admin/settings/${SettingKey.BOOST_PRICE_PER_DAY}`)
+      .patch(`/api/v1/admin/settings/${SettingKey.BOOST_PRICE_15_DAYS}`)
       .set(authHeader(adminJwt))
-      .send({ value: "2.50" })
+      .send({ value: "7.50" })
       .expect(200);
     const vacancy = await openVacancy();
 
-    const res = await requestBoost(vacancy.id, 4).expect(201);
-
-    expect(res.body.data.amountCents).toBe(1000);
+    expect((await requestBoost(vacancy.id, 15).expect(201)).body.data.amountCents).toBe(750);
+    // Os outros pacotes continuam no padrão.
+    expect((await requestBoost(vacancy.id, 30).expect(201)).body.data.amountCents).toBe(1490);
   });
 
-  it("recusa preço por dia abaixo de R$ 1,00", async () => {
+  it("recusa preço de pacote abaixo de R$ 1,00", async () => {
     const admin = await createAdmin(ctx.dataSource, ctx.hasher);
     const adminJwt = (await loginAs(ctx, admin.email, DEFAULT_PASSWORD)).token;
     await ctx.request
-      .patch(`/api/v1/admin/settings/${SettingKey.BOOST_PRICE_PER_DAY}`)
+      .patch(`/api/v1/admin/settings/${SettingKey.BOOST_PRICE_7_DAYS}`)
       .set(authHeader(adminJwt))
       .send({ value: "0.50" })
       .expect(400);
   });
 
-  it("de 1 a 30 dias; vaga fora do ar, de outro anunciante ou sem dias restantes é recusada", async () => {
+  it("só pacotes de 7, 15 ou 30 dias; vaga fora do ar, de outro anunciante ou que acaba antes do pacote é recusada", async () => {
     const vacancy = await openVacancy();
-    await requestBoost(vacancy.id, 0).expect(400);
-    await requestBoost(vacancy.id, 31).expect(400);
-    await requestBoost(vacancy.id, 1.5).expect(400);
+    for (const dias of [0, 1, 10, 31, 7.5]) {
+      const res = await requestBoost(vacancy.id, dias).expect(400);
+      if (dias === 10) expect(JSON.stringify(res.body)).toMatch(/7, 15 ou 30 dias/);
+    }
 
     const fechada = await openVacancy({ situation: VacancySituation.CLOSED });
-    await requestBoost(fechada.id, 1).expect(409);
+    await requestBoost(fechada.id, 7).expect(409);
 
-    const acabando = await openVacancy({ expiresAt: new Date(Date.now() + 2.5 * DAY_MS) });
-    const res = await requestBoost(acabando.id, 5).expect(409);
-    expect(res.body.message).toMatch(/no máximo 2 dias/);
+    const acabando = await openVacancy({ expiresAt: new Date(Date.now() + 10.5 * DAY_MS) });
+    const res = await requestBoost(acabando.id, 15).expect(409);
+    expect(res.body.message).toMatch(/pacote de até 10 dias/);
 
     const outro = await createAdvertiser(ctx.dataSource, ctx.hasher, {
       document: "11444777000161",
@@ -182,7 +183,7 @@ describe("acelerar vaga — gerar o PIX", () => {
       expiresAt: new Date(Date.now() + 60 * DAY_MS),
       slug: `alheia-${Date.now()}`,
     });
-    await requestBoost(alheia.id, 1).expect(404);
+    await requestBoost(alheia.id, 7).expect(404);
 
     expect(ctx.pixGateway.created).toHaveLength(0);
   });
@@ -191,17 +192,17 @@ describe("acelerar vaga — gerar o PIX", () => {
     const vacancy = await openVacancy();
 
     ctx.pixGateway.available = false;
-    await requestBoost(vacancy.id, 1).expect(503);
+    await requestBoost(vacancy.id, 7).expect(503);
 
     ctx.pixGateway.available = true;
     ctx.pixGateway.failNext = true;
-    await requestBoost(vacancy.id, 1).expect(502);
+    await requestBoost(vacancy.id, 7).expect(502);
     expect(await ctx.dataSource.getRepository(VacancyBoost).count()).toBe(0);
   });
 
   it("exige responsável: 401 sem token", async () => {
     const vacancy = await openVacancy();
-    await ctx.request.post(`/api/v1/vacancies/${vacancy.id}/boost`).send({ days: 1 }).expect(401);
+    await ctx.request.post(`/api/v1/vacancies/${vacancy.id}/boost`).send({ days: 7 }).expect(401);
   });
 });
 
@@ -209,15 +210,15 @@ describe("acelerar vaga — webhook do Abacate Pay", () => {
   it("PIX pago coloca a vaga em destaque, no topo da busca, e avisa o anunciante", async () => {
     const antiga = await openVacancy({ title: "Vaga acelerada", publishedAt: new Date(Date.now() - DAY_MS) });
     await openVacancy({ title: "Vaga mais nova" });
-    const pix = (await requestBoost(antiga.id, 3).expect(201)).body.data;
+    const pix = (await requestBoost(antiga.id, 7).expect(201)).body.data;
     const boost = await ctx.dataSource.getRepository(VacancyBoost).findOneByOrFail({ id: pix.id });
 
     await sendWebhook(paidEvent(boost.chargeId)).expect(200);
 
     const vaga = await reload(antiga.id);
     const fim = vaga.boostedUntil!.getTime();
-    expect(fim).toBeGreaterThan(Date.now() + 3 * DAY_MS - 60_000);
-    expect(fim).toBeLessThanOrEqual(Date.now() + 3 * DAY_MS);
+    expect(fim).toBeGreaterThan(Date.now() + 7 * DAY_MS - 60_000);
+    expect(fim).toBeLessThanOrEqual(Date.now() + 7 * DAY_MS);
 
     const pago = await ctx.dataSource.getRepository(VacancyBoost).findOneByOrFail({ id: pix.id });
     expect(pago.situation).toBe(BoostSituation.PAID);
@@ -236,7 +237,7 @@ describe("acelerar vaga — webhook do Abacate Pay", () => {
 
   it("o mesmo pagamento repetido não soma dias de novo", async () => {
     const vacancy = await openVacancy();
-    const pix = (await requestBoost(vacancy.id, 2).expect(201)).body.data;
+    const pix = (await requestBoost(vacancy.id, 7).expect(201)).body.data;
     const { chargeId } = await ctx.dataSource.getRepository(VacancyBoost).findOneByOrFail({ id: pix.id });
 
     await sendWebhook(paidEvent(chargeId)).expect(200);
@@ -250,21 +251,21 @@ describe("acelerar vaga — webhook do Abacate Pay", () => {
   it("um segundo destaque pago começa quando o primeiro acaba", async () => {
     const vacancy = await openVacancy();
     const repo = ctx.dataSource.getRepository(VacancyBoost);
-    const a = (await requestBoost(vacancy.id, 2).expect(201)).body.data;
+    const a = (await requestBoost(vacancy.id, 7).expect(201)).body.data;
     await sendWebhook(paidEvent((await repo.findOneByOrFail({ id: a.id })).chargeId)).expect(200);
     const fimA = (await reload(vacancy.id)).boostedUntil!.getTime();
 
-    const b = (await requestBoost(vacancy.id, 3).expect(201)).body.data;
+    const b = (await requestBoost(vacancy.id, 15).expect(201)).body.data;
     await sendWebhook(paidEvent((await repo.findOneByOrFail({ id: b.id })).chargeId)).expect(200);
 
-    expect((await reload(vacancy.id)).boostedUntil!.getTime()).toBe(fimA + 3 * DAY_MS);
+    expect((await reload(vacancy.id)).boostedUntil!.getTime()).toBe(fimA + 15 * DAY_MS);
   });
 
   it("o destaque não passa do fim da vaga", async () => {
     const expiresAt = new Date(Date.now() + 10 * DAY_MS + 60_000);
     const vacancy = await openVacancy({ expiresAt });
     const repo = ctx.dataSource.getRepository(VacancyBoost);
-    const a = (await requestBoost(vacancy.id, 8).expect(201)).body.data;
+    const a = (await requestBoost(vacancy.id, 7).expect(201)).body.data;
     // Enquanto o PIX esperava, outro destaque já tinha sido pago.
     await ctx.dataSource.getRepository(Vacancy).update({ id: vacancy.id }, { boostedUntil: new Date(Date.now() + 5 * DAY_MS) });
 
@@ -275,7 +276,7 @@ describe("acelerar vaga — webhook do Abacate Pay", () => {
 
   it("recusa segredo errado, assinatura errada ou corpo alterado, sem aplicar nada", async () => {
     const vacancy = await openVacancy();
-    const pix = (await requestBoost(vacancy.id, 1).expect(201)).body.data;
+    const pix = (await requestBoost(vacancy.id, 7).expect(201)).body.data;
     const { chargeId } = await ctx.dataSource.getRepository(VacancyBoost).findOneByOrFail({ id: pix.id });
     const evento = paidEvent(chargeId);
 
@@ -290,7 +291,7 @@ describe("acelerar vaga — webhook do Abacate Pay", () => {
 
   it("aceita o segredo pela query string, como o Abacate Pay também envia", async () => {
     const vacancy = await openVacancy();
-    const pix = (await requestBoost(vacancy.id, 1).expect(201)).body.data;
+    const pix = (await requestBoost(vacancy.id, 7).expect(201)).body.data;
     const { chargeId } = await ctx.dataSource.getRepository(VacancyBoost).findOneByOrFail({ id: pix.id });
     const raw = JSON.stringify(paidEvent(chargeId));
 
@@ -313,10 +314,15 @@ describe("acelerar vaga — webhook do Abacate Pay", () => {
 describe("acelerar vaga — estado e confirmação pela consulta", () => {
   it("sem webhook, a consulta confere com o Abacate Pay e aplica o destaque", async () => {
     const vacancy = await openVacancy();
-    const pix = (await requestBoost(vacancy.id, 5).expect(201)).body.data;
+    const pix = (await requestBoost(vacancy.id, 7).expect(201)).body.data;
 
     let status = await ctx.request.get(`/api/v1/vacancies/${vacancy.id}/boost`).set(authHeader(jwt)).expect(200);
-    expect(status.body.data).toMatchObject({ boosted: false, pricePerDayCents: 100, available: true });
+    expect(status.body.data).toMatchObject({ boosted: false, available: true });
+    expect(status.body.data.packages).toEqual([
+      { days: 7, amountCents: 490, fits: true },
+      { days: 15, amountCents: 890, fits: true },
+      { days: 30, amountCents: 1490, fits: true },
+    ]);
     expect(status.body.data.pending.id).toBe(pix.id);
 
     const { chargeId } = await ctx.dataSource.getRepository(VacancyBoost).findOneByOrFail({ id: pix.id });
@@ -325,6 +331,19 @@ describe("acelerar vaga — estado e confirmação pela consulta", () => {
     status = await ctx.request.get(`/api/v1/vacancies/${vacancy.id}/boost`).set(authHeader(jwt)).expect(200);
     expect(status.body.data.boosted).toBe(true);
     expect(status.body.data.pending).toBeNull();
-    expect(status.body.data.maxDays).toBeLessThan(60);
+    expect(status.body.data.maxDays).toBeLessThanOrEqual(30);
+  });
+
+  it("marca o pacote que passa do fim da vaga como fora de alcance", async () => {
+    const vacancy = await openVacancy({ expiresAt: new Date(Date.now() + 20.5 * DAY_MS) });
+
+    const status = await ctx.request.get(`/api/v1/vacancies/${vacancy.id}/boost`).set(authHeader(jwt)).expect(200);
+
+    expect(status.body.data.maxDays).toBe(20);
+    expect(status.body.data.packages.map((p: { days: number; fits: boolean }) => [p.days, p.fits])).toEqual([
+      [7, true],
+      [15, true],
+      [30, false],
+    ]);
   });
 });

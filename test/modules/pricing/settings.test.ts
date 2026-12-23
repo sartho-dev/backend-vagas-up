@@ -59,9 +59,21 @@ describe("Configurações do sistema", () => {
         updatedBy: null,
         updatedAt: null,
       },
-      // Preço por dia para acelerar vaga (substituiu a chave PIX em 23/12/2026).
+      // Preço de cada pacote de "acelerar vaga" (23/12/2026).
       {
-        key: SettingKey.BOOST_PRICE_PER_DAY,
+        key: SettingKey.BOOST_PRICE_7_DAYS,
+        value: null,
+        updatedBy: null,
+        updatedAt: null,
+      },
+      {
+        key: SettingKey.BOOST_PRICE_15_DAYS,
+        value: null,
+        updatedBy: null,
+        updatedAt: null,
+      },
+      {
+        key: SettingKey.BOOST_PRICE_30_DAYS,
         value: null,
         updatedBy: null,
         updatedAt: null,

@@ -1,14 +1,19 @@
 import { z } from "zod";
-import { MAX_BOOST_DAYS, MIN_BOOST_DAYS } from "../types/BoostEnums";
+import { BOOST_PACKAGE_DAYS, BoostPackageDays } from "../types/BoostEnums";
+
+const PACKAGES_TEXT = BOOST_PACKAGE_DAYS.join(", ").replace(/, (\d+)$/, " ou $1");
 
 export const requestBoostSchema = z
   .object({
     days: z
-      .number({ error: "Informe quantos dias de destaque" })
+      .number({ error: "Escolha um pacote de destaque" })
       .int("Os dias são um número inteiro")
-      .min(MIN_BOOST_DAYS, `O destaque é de pelo menos ${MIN_BOOST_DAYS} dia`)
-      .max(MAX_BOOST_DAYS, `O destaque é de no máximo ${MAX_BOOST_DAYS} dias`),
+      .refine(
+        (d): d is BoostPackageDays => (BOOST_PACKAGE_DAYS as readonly number[]).includes(d),
+        `Os pacotes de destaque são de ${PACKAGES_TEXT} dias`,
+      )
+      .describe(`Dias do pacote: ${PACKAGES_TEXT}`),
   })
   .strict();
 
-export type RequestBoostInput = z.infer<typeof requestBoostSchema>;
+export type RequestBoostInput = { days: BoostPackageDays };

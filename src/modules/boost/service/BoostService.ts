@@ -8,15 +8,22 @@ import { VacancySituation } from "../../vacancy/types/VacancyEnums";
 import { IPixGateway, PixGatewayError } from "../gateway/PixGateway";
 import { VacancyBoost } from "../schema/VacancyBoost.schema";
 import {
+  BOOST_PACKAGE_DAYS,
   BOOST_PIX_EXPIRES_IN_SECONDS,
+  BoostPackageDays,
   BoostSituation,
-  DEFAULT_BOOST_PRICE_PER_DAY_CENTS,
-  MAX_BOOST_DAYS,
+  DEFAULT_BOOST_PACKAGE_PRICE_CENTS,
 } from "../types/BoostEnums";
-import { BoostChargeResult, BoostStatusResult } from "../types/BoostTypes";
+import { BoostChargeResult, BoostPackage, BoostStatusResult } from "../types/BoostTypes";
 import { BoostRepository } from "./BoostRepository";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_PACKAGE_DAYS = Math.max(...BOOST_PACKAGE_DAYS);
+const PRICE_KEYS: Record<BoostPackageDays, SettingKey> = {
+  7: SettingKey.BOOST_PRICE_7_DAYS,
+  15: SettingKey.BOOST_PRICE_15_DAYS,
+  30: SettingKey.BOOST_PRICE_30_DAYS,
+};
 const UNAVAILABLE = "O pagamento para acelerar vagas está indisponível no momento. Tente mais tarde.";
 
 function toCharge(b: VacancyBoost): BoostChargeResult {
@@ -33,7 +40,7 @@ function toCharge(b: VacancyBoost): BoostChargeResult {
   };
 }
 
-// Acelerar vaga: o anunciante escolhe de 1 a 30 dias, paga um PIX do
+// Acelerar vaga: o anunciante escolhe um pacote (7, 15 ou 30 dias), paga um PIX do
 // Abacate Pay, e a vaga sobe para o topo com o selo de destaque. O pagamento
 // é confirmado pelo webhook; a consulta de status confere com o Abacate Pay
 // quando o webhook ainda não chegou.
@@ -48,10 +55,20 @@ export class BoostService {
     private now: () => Date = () => new Date(),
   ) {}
 
-  async pricePerDayCents(): Promise<number> {
-    const value = await this.settings.valueOfService(SettingKey.BOOST_PRICE_PER_DAY);
+  async packagePriceCents(days: BoostPackageDays): Promise<number> {
+    const value = await this.settings.valueOfService(PRICE_KEYS[days]);
     const cents = value === null ? NaN : Math.round(Number(value) * 100);
-    return Number.isFinite(cents) && cents >= 100 ? cents : DEFAULT_BOOST_PRICE_PER_DAY_CENTS;
+    return Number.isFinite(cents) && cents >= 100 ? cents : DEFAULT_BOOST_PACKAGE_PRICE_CENTS[days];
+  }
+
+  private async packages(maxDays: number): Promise<BoostPackage[]> {
+    return Promise.all(
+      BOOST_PACKAGE_DAYS.map(async (days) => ({
+        days,
+        amountCents: await this.packagePriceCents(days),
+        fits: days <= maxDays,
+      })),
+    );
   }
 
   // Só a vaga aberta do próprio anunciante. Vaga de outro: 404, como no resto
@@ -69,10 +86,10 @@ export class BoostService {
     if (!expiresAt) return 0;
     const start = boostedUntil && boostedUntil > now ? boostedUntil : now;
     const left = Math.floor((expiresAt.getTime() - start.getTime()) / DAY_MS);
-    return Math.max(0, Math.min(MAX_BOOST_DAYS, left));
+    return Math.max(0, Math.min(MAX_PACKAGE_DAYS, left));
   }
 
-  async requestService(responsibleId: string, vacancyId: string, days: number): Promise<BoostChargeResult> {
+  async requestService(responsibleId: string, vacancyId: string, days: BoostPackageDays): Promise<BoostChargeResult> {
     if (!this.gateway.available) throw new AppError(UNAVAILABLE, 503);
     const vacancy = await this.ownOpenVacancy(responsibleId, vacancyId);
     if (vacancy.situation !== VacancySituation.OPEN) {
@@ -85,12 +102,12 @@ export class BoostService {
       throw new AppError(
         maxDays === 0
           ? "Esta vaga não tem mais dias para acelerar: ela sai do ar antes"
-          : `Esta vaga pode ser acelerada por no máximo ${maxDays} ${maxDays === 1 ? "dia" : "dias"}, até sair do ar`,
+          : `Esta vaga sai do ar antes de o pacote de ${days} dias acabar. Escolha um pacote de até ${maxDays} ${maxDays === 1 ? "dia" : "dias"}`,
         409,
       );
     }
 
-    const amountCents = days * (await this.pricePerDayCents());
+    const amountCents = await this.packagePriceCents(days);
     // O id do pedido vai como externalId, então ele existe antes do PIX.
     const boostId = crypto.randomUUID();
 
@@ -98,7 +115,7 @@ export class BoostService {
     try {
       charge = await this.gateway.createCharge({
         amountCents,
-        description: `VagasUp: destaque de ${days} ${days === 1 ? "dia" : "dias"} para a vaga ${vacancy.referenceCode}`,
+        description: `VagasUp: destaque de ${days} dias para a vaga ${vacancy.referenceCode}`,
         externalId: boostId,
         expiresInSeconds: BOOST_PIX_EXPIRES_IN_SECONDS,
         metadata: { boostId, vacancyId: vacancy.id },
@@ -146,14 +163,15 @@ export class BoostService {
       }
     }
 
+    const maxDays = vacancy.situation === VacancySituation.OPEN
+      ? this.maxDaysFor(vacancy.expiresAt, vacancy.boostedUntil, now)
+      : 0;
     return {
       vacancyId: vacancy.id,
       boostedUntil: vacancy.boostedUntil,
       boosted: vacancy.boostedUntil !== null && vacancy.boostedUntil > now,
-      pricePerDayCents: await this.pricePerDayCents(),
-      maxDays: vacancy.situation === VacancySituation.OPEN
-        ? this.maxDaysFor(vacancy.expiresAt, vacancy.boostedUntil, now)
-        : 0,
+      packages: await this.packages(maxDays),
+      maxDays,
       available: this.gateway.available,
       pending: pending ? toCharge(pending) : null,
     };
