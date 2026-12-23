@@ -39,7 +39,9 @@ fi
 
 passo "Senhas do projeto ($DEPLOY/.env)"
 if [ ! -f "$DEPLOY/.env" ]; then
-  sed -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(senha)/" "$DEPLOY/.env.example" > "$DEPLOY/.env"
+  sed -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(senha)/" \
+      -e "s/^ABACATEPAY_WEBHOOK_SECRET=.*/ABACATEPAY_WEBHOOK_SECRET=$(senha)/" \
+      "$DEPLOY/.env.example" > "$DEPLOY/.env"
   chmod 600 "$DEPLOY/.env"
   echo "    criado com senha aleatória"
 fi
