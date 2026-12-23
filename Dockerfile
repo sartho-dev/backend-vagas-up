@@ -22,6 +22,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
+COPY scripts/alerts-worker.cjs ./scripts/
 # Script de backup e afins ficam fora da imagem: rodam na VPS, não aqui.
 
 # Não roda como root.

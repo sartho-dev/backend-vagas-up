@@ -1,3 +1,4 @@
+import { Mobile1798000000000 } from "./migrations/1798000000000-Mobile";
 import "reflect-metadata";
 import { DataSource } from "typeorm";
 import path from "path";
@@ -122,6 +123,7 @@ export const AppDataSource = new DataSource({
     Sponsorships1797650000000,
     AccessOriginStats1797660000000,
     SponsorshipsUpdatedBy1797670000000,
+    Mobile1798000000000,
   ],
 
   // Isso força o SSL necessário para o Google Cloud SQL

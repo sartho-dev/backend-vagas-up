@@ -63,7 +63,7 @@ export class VacancyController {
     submitVacancySchema.parse(req.body);
     const { accountId } = getAuth(res);
 
-    const data = await this.vacancies.submitOwnService(accountId, id);
+    const data = await this.vacancies.submitOwnService(accountId, id, req.body.freeOnly === true);
 
     const response: ApiResponse<VacancyResult> = { status: "success", data };
     res.status(200).json(response);
