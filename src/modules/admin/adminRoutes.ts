@@ -3,7 +3,6 @@ import { Container } from "../../shared/container";
 import { authorize } from "../auth/middleware/authorize";
 import { AccountRole } from "../auth/types/AccountRole";
 import { advertiserVerificationAdminRoutes } from "../advertiser/advertiseVerificationRoutes";
-import { paymentAdminRoutes } from "../payment/paymentRoutes";
 import { pricingAdminRoutes } from "../pricing/pricingRoutes";
 import { reportAdminRoutes } from "../report/reportAdminRoutes";
 import { sponsorshipAdminRoutes } from "../sponsorship/sponsorshipRoutes";
@@ -258,9 +257,7 @@ export function adminRoutes(container: Container): Router {
   // RF43: visitas e candidaturas por origem.
   router.use("/access-origins", accessOriginAdminRoutes(container));
 
-  // RF39 e CONFIGURACAO: preços das vagas e configurações do sistema.
-  // Monta em /api/v1/admin/vacancy-prices e /api/v1/admin/settings.
-  router.use("/", paymentAdminRoutes(container));
+  // CONFIGURACAO: configurações do sistema, em /api/v1/admin/settings.
   router.use("/", pricingAdminRoutes(container));
 
   return router;

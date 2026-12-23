@@ -71,9 +71,9 @@ Ao citar requisito, use o ID do SRS (RF10, RN-C3…). Ao nomear código, use a c
 | S1 | Swagger gerado do Zod | — | 09 | **Fechada** |
 | 10 | Anunciante e responsável | RF20, RF22, RF23, RN-VG8 | 06, 07 | **Fechada** |
 | 11 | Verificação de anunciantes | RF21, RF30, RN-V1 a RN-V5 | 10 | **Fechada** (RN-V3a/V4/V5 → 13) |
-| 12 | Preço de vagas e configuração | RF39, RF40, RN-P8 | 02 | **Fechada** (P7 resolvida) |
+| 12 | Preço de vagas e configuração | RF39, RF40, RN-P8 | 02 | **Fechada**; preço por vaga **removido em 23/12/2026** (vagas gratuitas) |
 | 13 | Vagas: rascunho, revisão e publicação | RF24, RF25, RF29, RN-VG1 a RN-VG9, RN-P5 | 10, 12 | **Fechada** (RN-VG6/VG7 → 16 e 22) |
-| 14 | Pagamento por vaga (PIX) | RF28, RF37, RN-P1 a RN-P7 | 13 | **Fechada** (P8 segue aberta) |
+| 14 | Pagamento por vaga (PIX) | RF28, RF37, RN-P1 a RN-P7 | 13 | **Substituída em 23/12/2026** pelo "acelerar vaga" (Abacate Pay) |
 | 15 | Busca e página pública da vaga | RF14, RNF04 | 13 | **Fechada** (RF42 parcial → 26) |
 | 16 | Candidatura | RF15, RF16, RF17, RN-C3 a RN-C7 | 09, 13 | **Fechada** (RN-VG9 conferida na candidatura) |
 | 17 | Candidaturas na visão do anunciante | RF26, RN-C8, RNF07 | 16 | **Fechada** (junto com a 16) |
@@ -94,6 +94,9 @@ Ao citar requisito, use o ID do SRS (RF10, RN-C3…). Ao nomear código, use a c
 3. **Núcleo do produto** — 13, 14, 15, 16, 17.
 4. **Confiança e alcance** — 18, 19, 20, 21, 22, 24.
 5. **Fechamento** — 25, 26, 27. A 23 entra quando as decisões saírem.
+
+
+**Mudança de modelo de receita (23/12/2026, decisão do dono do produto):** toda vaga é publicada de graça; o PIX manual por vaga (task 14), a fila de pagamentos do admin e a tabela de preço por tipo (task 12) saíram. A única cobrança passa a ser **acelerar a vaga**: o anunciante paga por dia de destaque (padrão R$ 1,00 por dia, de 1 a 30 dias) por um PIX gerado no Abacate Pay; o webhook confirma o pagamento e a vaga sobe para o topo da busca com selo de destaque. Isso antecipa o "destaque pago" (P9), antes fora da v1, e troca a confirmação manual do PIX pela automática (também fora da v1 no SRS 9.3). As tabelas `payments` e `vacancy_prices` ficam só como histórico.
 
 ---
 

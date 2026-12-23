@@ -46,17 +46,10 @@ import { AdvertiserService } from "../../modules/advertiser/service/AdvertiserSe
 import { AdvertiserController } from "../../modules/advertiser/controller/AdvertiserController";
 import { AdvertiserVerificationService } from "../../modules/advertiser/service/AdvertiserVerificationService";
 import { AdvertiserVerificationController } from "../../modules/advertiser/controller/AdvertiserVerificationController";
-import { VacancyPrice } from "../../modules/pricing/schema/VacancyPrice.schema";
 import { Setting } from "../../modules/pricing/schema/Setting.schema";
-import { VacancyPriceRepository } from "../../modules/pricing/repository/VacancyPriceRepository";
 import { SettingRepository } from "../../modules/pricing/repository/SettingRepository";
-import { VacancyPriceService } from "../../modules/pricing/service/VacancyPriceService";
 import { SettingService } from "../../modules/pricing/service/SettingService";
 import { PricingController } from "../../modules/pricing/controller/PricingController";
-import { Payment } from "../../modules/payment/schema/Payment.schema";
-import { PaymentRepository } from "../../modules/payment/repository/PaymentRepository";
-import { PaymentService } from "../../modules/payment/service/PaymentService";
-import { PaymentController } from "../../modules/payment/controller/PaymentController";
 import { Vacancy } from "../../modules/vacancy/schema/Vacancy.schema";
 import { VacancyRepository } from "../../modules/vacancy/repository/VacancyRepository";
 import { VacancyService } from "../../modules/vacancy/service/VacancyService";
@@ -99,6 +92,11 @@ import { AccessOriginService } from "../../modules/origin/service/AccessOriginSe
 import { AccessOriginController } from "../../modules/origin/controller/AccessOriginController";
 import { ShareService } from "../../modules/share/service/ShareService";
 import { ShareController } from "../../modules/share/controller/ShareController";
+import { IPixGateway, UnavailablePixGateway } from "../../modules/boost/gateway/PixGateway";
+import { AbacatePayGateway } from "../../modules/boost/gateway/AbacatePayGateway";
+import { BoostRepository } from "../../modules/boost/service/BoostRepository";
+import { BoostService } from "../../modules/boost/service/BoostService";
+import { BoostController } from "../../modules/boost/controller/BoostController";
 import { ReportController } from "../../modules/report/controller/ReportController";
 
 export type ContainerOptions = {
@@ -109,6 +107,10 @@ export type ContainerOptions = {
   // Os testes injetam um fake aqui — bater na Receita a cada teste é lento
   // e não determinístico.
   cnpjLookup?: ICnpjLookup;
+  // Acelerar vaga: os testes injetam um gateway de PIX falso e o segredo do
+  // webhook, sem falar com o Abacate Pay.
+  pixGateway?: IPixGateway;
+  abacatePayWebhookSecret?: string;
 };
 
 export type Container = ReturnType<typeof buildContainer>;
@@ -237,52 +239,45 @@ export function buildContainer(options: ContainerOptions = {}) {
     advertiserVerificationService,
   );
 
-  // Task 12: preços (RF39) e configurações. O service de preços também é o
-  // ponto de leitura da task 13, que copia o valor na vaga ao enviá-la para
-  // pagamento (RN-P8).
-  const vacancyPriceService = new VacancyPriceService(
-    new VacancyPriceRepository(AppDataSource.getRepository(VacancyPrice)),
-  );
+  // Configurações do admin (inclui o preço por dia para acelerar vaga).
   const settingService = new SettingService(
     new SettingRepository(AppDataSource.getRepository(Setting)),
   );
-  const pricingController = new PricingController(
-    vacancyPriceService,
-    settingService,
-  );
+  const pricingController = new PricingController(settingService);
 
-  // Task 13: as vagas. O VacancyPriceService entra aqui porque é no ENVIO
-  // da vaga que o preço é copiado (RN-P8) — a vaga não relê a tabela depois.
-  // Task 14: o pagamento por PIX. Recebe o REPOSITÓRIO de vagas, não o
-  // service: o que ele faz é mudar a situação da vaga a partir da decisão
-  // do admin, sem passar pelas regras do fluxo do anunciante.
+  // Toda vaga é publicada de graça (23/12/2026). A única cobrança é acelerar
+  // a vaga, pelo Abacate Pay.
   const vacancyRepository = new VacancyRepository(
     AppDataSource.getRepository(Vacancy),
   );
-
-  const paymentService = new PaymentService(
-    new PaymentRepository(AppDataSource.getRepository(Payment)),
-    vacancyRepository,
-    advertiserRepository,
-    adminRepository,
-    emailSender,
-  );
-  const paymentController = new PaymentController(paymentService);
 
   const vacancyController = new VacancyController(
     new VacancyService(
       vacancyRepository,
       advertiserRepository,
       responsibleRepository,
-      vacancyPriceService,
-      // Task 14: a tela de pagamento (RF28) lê a chave PIX da configuração.
-      settingService,
-      // RF28: o envio da vaga paga avisa os admins de que há PIX a
-      // conferir. Porta estreita (IPendingPaymentNotifier) para o módulo
-      // de vagas não depender do de pagamento.
-      paymentService,
       notificationDispatcher,
     ),
+  );
+
+  // Acelerar vaga: PIX do Abacate Pay. Sem chave, a API sobe e a rota de
+  // acelerar responde 503. Os testes injetam um gateway falso.
+  const pixGateway =
+    options.pixGateway ??
+    (config.abacatePay.apiKey
+      ? new AbacatePayGateway(config.abacatePay.apiKey, config.abacatePay.baseUrl)
+      : new UnavailablePixGateway());
+  const boostService = new BoostService(
+    new BoostRepository(AppDataSource),
+    vacancyRepository,
+    responsibleRepository,
+    settingService,
+    pixGateway,
+    notificationDispatcher,
+  );
+  const boostController = new BoostController(
+    boostService,
+    options.abacatePayWebhookSecret ?? config.abacatePay.webhookSecret,
   );
 
   // Task 15: a busca e a página pública (RF14, RF42). Service separado do
@@ -399,7 +394,6 @@ export function buildContainer(options: ContainerOptions = {}) {
     advertiserController,
     advertiserVerificationController,
     adminController,
-    paymentController,
     pricingController,
     publicVacancyController,
     publicStudentController,
@@ -412,8 +406,9 @@ export function buildContainer(options: ContainerOptions = {}) {
     infoController,
     sponsorshipController,
     shareController,
+    boostController,
+    boostService,
     accessOriginController: new AccessOriginController(accessOriginService),
-    vacancyPriceService,
     settingService,
     authenticate,
   };

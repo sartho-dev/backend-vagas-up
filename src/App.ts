@@ -36,7 +36,17 @@ export class App {
     };
     this._app.use(cors(corsOptions));
 
-    this._app.use(express.json());
+    // `rawBody`: o webhook do Abacate Pay assina o corpo CRU, e a assinatura
+    // só confere com os bytes exatos que chegaram, antes do JSON.parse.
+    this._app.use(
+      express.json({
+        verify: (req, _res, buf) => {
+          if (req.url?.startsWith("/api/v1/webhooks/")) {
+            (req as unknown as { rawBody: Buffer }).rawBody = Buffer.from(buf);
+          }
+        },
+      }),
+    );
 
     // Configuração de Trust Proxy mantida (ótima prática para rodar atrás de Docker/Nginx/Cloud)
     this._app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));

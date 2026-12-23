@@ -11,7 +11,57 @@ import { alertsRouter } from "./vacancies";
 export function accountRoutes(container: Container) {
   const router = Router();
   const both = [container.authenticate, authorize(AccountRole.STUDENT, AccountRole.RESPONSIBLE)];
+  /**
+   * @swagger
+   * /api/v1/students/me/vacancy-alert:
+   *   get:
+   *     tags: [Alertas de vaga]
+   *     summary: Filtro do alerta de vaga do candidato
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       200: { description: "Filtro salvo, ou null" }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { $ref: "#/components/responses/Forbidden" }
+   *   put:
+   *     tags: [Alertas de vaga]
+   *     summary: Salvar o alerta (assinatura de push e filtro)
+   *     description: >
+   *       Corpo `{ endpoint, keys: { auth, p256dh }, filters }`. O endpoint
+   *       precisa ser de um serviço de push conhecido (FCM, Mozilla, Apple).
+   *       503 quando o servidor não tem as chaves VAPID.
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       204: { description: Salvo }
+   *       400: { description: Assinatura ou filtro inválidos }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { $ref: "#/components/responses/Forbidden" }
+   *       503: { description: Push não configurado }
+   *   delete:
+   *     tags: [Alertas de vaga]
+   *     summary: Desligar o alerta
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       204: { description: Removido }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { $ref: "#/components/responses/Forbidden" }
+   */
   router.use("/students/me/vacancy-alert", container.authenticate, authorize(AccountRole.STUDENT), alertsRouter());
+  /**
+   * @swagger
+   * /api/v1/account:
+   *   delete:
+   *     tags: [Conta]
+   *     summary: Excluir a própria conta
+   *     description: >
+   *       Candidato ou responsável. Corpo `{ confirm: "EXCLUIR", password }`.
+   *       Senha errada responde 403.
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       204: { description: Conta excluída }
+   *       400: { $ref: "#/components/responses/BadRequest" }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { description: Senha incorreta ou perfil sem permissão }
+   */
   router.delete("/account", ...both, async (req,res) => {
     const {accountId,role} = getAuth(res);
     const data = z.object({confirm:z.literal("EXCLUIR"),password:z.string().min(1).max(256)}).parse(req.body);

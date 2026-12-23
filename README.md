@@ -1,6 +1,6 @@
 # Estagia CG — back-end
 
-API da plataforma de vagas de estágio, emprego e jovem aprendiz de Campo Grande. Candidatos se candidatam e mantêm o perfil; responsáveis publicam vagas pelos seus anunciantes; administradores verificam anunciantes, conferem pagamentos, julgam denúncias e cadastram patrocínios.
+API da plataforma de vagas de estágio, emprego e jovem aprendiz de Campo Grande. Candidatos se candidatam e mantêm o perfil; responsáveis publicam vagas pelos seus anunciantes; administradores verificam anunciantes, julgam denúncias e cadastram patrocínios. A única cobrança é acelerar uma vaga, por PIX no Abacate Pay.
 
 Node 22 · TypeScript 5.9 · Express 5 · TypeORM · PostgreSQL 15 · Vitest
 
@@ -61,7 +61,7 @@ A senha segue a RN-A5 (10 a 64 caracteres, limite de 72 bytes do bcrypt).
 | `GET /api/v1/courses` | público (lista de cursos) |
 | `POST /api/v1/advertisers` | público (cadastro de anunciante) |
 | `/api/v1/advertisers/me/*` | responsáveis (anunciante, equipe, verificação) |
-| `/api/v1/vacancies/*` | responsáveis (vagas, pagamento, candidaturas recebidas) |
+| `/api/v1/vacancies/*` | responsáveis (vagas, acelerar vaga, candidaturas recebidas) |
 | `/api/v1/talent/*` | responsáveis de anunciante verificado (banco de talentos) |
 | `/api/v1/reports` | candidatos e responsáveis (denunciar vaga) |
 | `/api/v1/notifications/*` | candidatos e responsáveis (sino) |
@@ -170,31 +170,39 @@ O limite de 3 vagas abertas para PF (RN-V3a), o bloqueio de publicação paga pa
 
 ---
 
-### Preços das vagas e configuração
+### Vagas gratuitas e "acelerar vaga" (Abacate Pay)
 
-O anunciante paga uma vez por vaga (a primeira é grátis, RN-P1) e o preço depende do tipo. A tabela é editável pelo administrador (RF39), então mudar de preço não é deploy.
+Desde 23/12/2026, **toda vaga é publicada de graça**: o PIX manual por vaga saiu, junto com a fila de pagamentos do admin e a tabela de preço por tipo. Continua valendo que anunciante não verificado publica uma vaga só (RN-V4) e que pessoa física tem no máximo 3 abertas (RN-V3a).
 
-| tipo | preço inicial |
-|---|---|
-| estágio | R$ 5 |
-| emprego | R$ 10 |
-| jovem aprendiz | R$ 5 |
-
-Decidido em 20/10/2026, o que resolve a pendência P7 do SRS; os R$ 20 / R$ 35 que a RN-P1 cita vêm da v4.4 e estão obsoletos.
+A única cobrança é **acelerar a vaga**: o anunciante escolhe de 1 a 30 dias, paga um PIX gerado pelo [Abacate Pay](https://docs.abacatepay.com) (API v2) e, quando o pagamento cai, a vaga sobe para o topo da busca com o selo de destaque (`boosted: true`) até `boosted_until`. O destaque não passa do fim da vaga, e um segundo destaque pago começa quando o primeiro acaba.
 
 | rota | o que faz |
 |---|---|
-| `GET /api/v1/admin/vacancy-prices` | as três linhas, com quem alterou e quando |
-| `PATCH /api/v1/admin/vacancy-prices/:type` | altera um preço (RF39) |
+| `GET /api/v1/vacancies/:id/boost` | destaque atual, preço por dia, dias que ainda cabem e o PIX em aberto; se há PIX em aberto, confere com o Abacate Pay |
+| `POST /api/v1/vacancies/:id/boost` | `{ days }`: gera o PIX e devolve `brCode` (copia e cola) e `qrCodeBase64` |
+| `POST /api/v1/webhooks/abacatepay` | o Abacate Pay avisa que o PIX foi pago (`transparent.completed`) |
+| `PATCH /api/v1/admin/settings/boost_price_per_day` | preço de um dia em reais (`"1.00"`); sem valor, R$ 1,00 |
+
+- **Preço:** dias × preço por dia, em centavos. Mínimo de R$ 1,00 por dia, que é o menor PIX do Abacate Pay.
+- **Webhook:** confere o segredo (`X-Webhook-Secret` ou `?webhookSecret=`) e a assinatura HMAC-SHA256 do corpo cru (`X-Webhook-Signature`). Responde 200 para evento que não interessa, e o mesmo pagamento nunca soma dias duas vezes.
+- **Sem webhook:** a consulta de estado pergunta ao Abacate Pay se o PIX foi pago. Serve enquanto o webhook não está cadastrado ou se ele falhar.
+- **Histórico:** cada PIX fica em `vacancy_boosts` (dias, valor, quem pediu, quando pagou, período aplicado). As tabelas `payments` e `vacancy_prices` ficam no banco só como histórico.
+
+| variável | o que faz |
+|---|---|
+| `ABACATEPAY_API_KEY` | chave da API v2. `abc_dev_…` é modo teste; `abc_prod_…` cobra de verdade. Vazia, acelerar responde 503 |
+| `ABACATEPAY_WEBHOOK_SECRET` | o segredo cadastrado no webhook (32+ caracteres). Vazio, o webhook responde 503 |
+
+Para ligar em produção: no painel do Abacate Pay, crie a chave v2 com as permissões `TRANSPARENT:CREATE` e `TRANSPARENT:READ`, e um webhook v2 para `https://<sua-api>/api/v1/webhooks/abacatepay` com o evento `transparent.completed` e o mesmo segredo do `.env`.
+
+### Configuração
+
+| rota | o que faz |
+|---|---|
 | `GET /api/v1/admin/settings` | todas as chaves conhecidas; não configurada vem com `value: null` |
 | `PATCH /api/v1/admin/settings/:key` | altera uma configuração; `value: null` apaga |
 
-- **A PK de `vacancy_prices` é o tipo da vaga**, não um UUID — é a única tabela assim, e é de propósito: existe uma linha por tipo, criada pela migration. Com id próprio daria para cadastrar dois preços de estágio. Por isso não há rota de criar nem de excluir.
-- **`valor` é `numeric(10,2)`.** Dinheiro em `float` acumula erro de arredondamento. Como o driver devolve `numeric` como string, a entidade converte na leitura — a API devolve `5`, não `"5.00"`.
-- **RN-P8: alterar o preço não mexe em vaga nenhuma.** A vaga guarda o valor do momento em que foi enviada para pagamento, e é esse que aparece no PIX. Quem copia é a task 13, chamando `VacancyPriceService.priceOfService`.
-- **Zero é um preço válido** (a P9 prevê lançar com R$ 0 por alguns meses).
-- **As chaves de `settings` são um enum fechado** (`advertiser_community_url`, `sponsorship_contact`): tabela chave-valor sem lista de chaves vira lixo. Cada chave valida o próprio valor — o link da comunidade exige `https://`.
-- Não há rota pública de preço: o responsável vê o valor na tela de pagamento da vaga, que lê a cópia, não a tabela.
+As chaves são um enum fechado (`advertiser_community_url`, `sponsorship_contact`, `boost_price_per_day`), e cada uma valida o próprio valor.
 
 ### Rotina diária: validade das vagas
 
@@ -377,7 +385,7 @@ docker compose -f docker-compose.prod.yml exec api npm run migration:run:prod
 docker compose -f docker-compose.prod.yml exec -e ADMIN_NAME="Nome" -e ADMIN_EMAIL="admin@dominio" -e ADMIN_PASSWORD="..." api npm run seed:admin:prod
 ```
 
-Depois, pelo painel ou pela API de admin, configure `pix_key` e `sponsorship_contact`, e agende o backup (seção abaixo).
+Depois, pelo painel ou pela API de admin, configure `sponsorship_contact` (e, se quiser, `boost_price_per_day`), e agende o backup (seção abaixo).
 
 Para atualizar:
 
@@ -416,7 +424,7 @@ docker exec -i postgres_estagiovagas pg_restore -U "$DB_USERNAME" -d "$DB_DATABA
 |---|---|
 | mudança de situação da candidatura | `application_history`: situação anterior e nova, autor (vazio = sistema), observação, data |
 | verificação do anunciante | `advertisers.verified_by`, `verified_at`, método e motivo da recusa |
-| conferência de pagamento | `payments.decided_by`, `decided_at` |
+| acelerar vaga | `vacancy_boosts.requested_by`, `paid_at`, período aplicado |
 | julgamento de denúncia | `reports.resolved_by`, `resolved_at` |
 | preço de vaga e configuração | `vacancy_prices.updated_by`, `settings.updated_by` |
 | patrocínio | `sponsorships.created_by`, `updated_by` |

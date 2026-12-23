@@ -145,15 +145,11 @@ export function vacancyRoutes(container: Container): Router {
    *
    *       O que acontece aqui:
    *
-   *       - **RN-P1:** a primeira vaga do anunciante é gratuita. Vai direto
-   *         para `aberta`, com `publishedAt` e `expiresAt` (60 dias, RN-P4).
-   *       - **RN-P2 / RN-V4:** as demais exigem anunciante **verificado** —
-   *         403 se não for. A barreira é antes do PIX, para ninguém pagar e
-   *         ser recusado depois.
-   *       - **RN-P8:** o preço é **copiado** da tabela neste instante. A
-   *         vaga carrega a cópia; alteração de preço depois não a alcança.
-   *       - **RN-P3:** a vaga paga para em `aguardando_pagamento` e só abre
-   *         quando o administrador confirma o PIX (task 14).
+   *       - **Toda vaga é gratuita** (desde 23/12/2026): vai direto para
+   *         `aberta`, com `publishedAt` e `expiresAt` (60 dias, RN-P4). A
+   *         única cobrança é acelerar a vaga (`/vacancies/{id}/boost`).
+   *       - **RN-V4:** anunciante não verificado publica uma vaga só; as
+   *         demais exigem verificação (403).
    *       - **RN-V3a:** anunciante pessoa física tem no máximo 3 vagas
    *         abertas ao mesmo tempo — 409 ao estourar.
    *       - **RN-VG3:** o prazo é revalidado agora, contra o momento do
@@ -170,7 +166,7 @@ export function vacancyRoutes(container: Container): Router {
    *         application/json:
    *           schema: { $ref: "#/components/schemas/SubmitVacancy" }
    *     responses:
-   *       200: { description: Vaga enviada (aberta, se gratuita) }
+   *       200: { description: Vaga publicada (aberta) }
    *       400: { $ref: "#/components/responses/BadRequest" }
    *       401: { $ref: "#/components/responses/Unauthorized" }
    *       403:
@@ -187,46 +183,6 @@ export function vacancyRoutes(container: Container): Router {
    */
   router.post("/:id/submit", vacancies.submitController);
 
-  /**
-   * @swagger
-   * /api/v1/vacancies/{id}/payment:
-   *   get:
-   *     tags: [Vagas]
-   *     summary: Dados para pagar a vaga por PIX (RF28)
-   *     description: >
-   *       Valor, chave PIX, código de referência e o aviso de validade de
-   *       60 dias (RN-P4). Só para a vaga em `aguardando_pagamento` — pedir
-   *       isto de um rascunho ou de uma vaga já aberta é 409, porque não há
-   *       pagamento a fazer.
-   *
-   *       **RN-P3:** o `referenceCode` tem de ir na **descrição do PIX**.
-   *       Sem ele o administrador não acha o pagamento no extrato e a vaga
-   *       fica parada na fila.
-   *
-   *       **RN-P8:** o valor é o da linha da vaga, copiado no envio — nunca
-   *       uma leitura ao vivo da tabela de preços, que poderia mostrar ao
-   *       anunciante um valor diferente do que o admin vai conferir.
-   *
-   *       `pixKey` vem `null` enquanto o administrador não configurar a
-   *       chave; a tela avisa, em vez de o envio da vaga falhar.
-   *     security: [{ bearerAuth: [] }]
-   *     parameters:
-   *       - in: path
-   *         name: id
-   *         required: true
-   *         schema: { type: string, format: uuid }
-   *     responses:
-   *       200: { description: Dados do pagamento }
-   *       401: { $ref: "#/components/responses/Unauthorized" }
-   *       403: { $ref: "#/components/responses/Forbidden" }
-   *       404: { $ref: "#/components/responses/NotFound" }
-   *       409:
-   *         description: A vaga não está aguardando pagamento
-   *         content:
-   *           application/json:
-   *             schema: { $ref: "#/components/schemas/Error" }
-   */
-  router.get("/:id/payment", vacancies.paymentInfoController);
 
   /**
    * @swagger
@@ -236,7 +192,7 @@ export function vacancyRoutes(container: Container): Router {
    *     summary: Encerrar a vaga (RF25)
    *     description: >
    *       **Encerrada é final e não reabre** (RN-VG1). Para continuar
-   *       contratando, publica-se outra vaga, com novo pagamento. O
+   *       contratando, publica-se outra vaga. O
    *       anunciante encerra quando escolhe o candidato; o cancelamento das
    *       candidaturas em andamento e o aviso aos candidatos (RN-VG2) ficam
    *       para a task 16, que cria a tabela.
@@ -260,6 +216,54 @@ export function vacancyRoutes(container: Container): Router {
    *             schema: { $ref: "#/components/schemas/Error" }
    */
   router.post("/:id/close", vacancies.closeController);
+
+  /**
+   * @swagger
+   * /api/v1/vacancies/{id}/boost:
+   *   get:
+   *     tags: [Acelerar vaga]
+   *     summary: Estado do destaque da vaga
+   *     description: >
+   *       Até quando a vaga está acelerada, o preço por dia (centavos),
+   *       quantos dias ainda cabem até a vaga sair do ar e o PIX em aberto, se
+   *       houver. Se há PIX em aberto, confere com o Abacate Pay e aplica o
+   *       destaque caso o pagamento já tenha caído.
+   *     security: [{ bearerAuth: [] }]
+   *     parameters:
+   *       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+   *     responses:
+   *       200: { description: Estado do destaque }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { $ref: "#/components/responses/Forbidden" }
+   *       404: { $ref: "#/components/responses/NotFound" }
+   *   post:
+   *     tags: [Acelerar vaga]
+   *     summary: Acelerar a vaga (gera o PIX)
+   *     description: >
+   *       Gera um PIX no Abacate Pay de `days` × preço por dia (padrão
+   *       R$ 1,00). Quando o pagamento cai, a vaga sobe para o topo com o selo
+   *       de destaque pelo número de dias pago, sem passar do fim da vaga.
+   *       Devolve o "copia e cola" (`brCode`) e o QR Code (`qrCodeBase64`).
+   *     security: [{ bearerAuth: [] }]
+   *     parameters:
+   *       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema: { $ref: "#/components/schemas/RequestBoost" }
+   *     responses:
+   *       201: { description: PIX gerado }
+   *       400: { $ref: "#/components/responses/BadRequest" }
+   *       401: { $ref: "#/components/responses/Unauthorized" }
+   *       403: { $ref: "#/components/responses/Forbidden" }
+   *       404: { $ref: "#/components/responses/NotFound" }
+   *       409: { description: Vaga fora do ar, ou dias além do fim da vaga }
+   *       502: { description: Abacate Pay recusou ou não respondeu }
+   *       503: { description: Pagamento não configurado no servidor }
+   */
+  router.get("/:id/boost", container.boostController.statusController);
+  router.post("/:id/boost", container.boostController.requestController);
 
   /**
    * @swagger

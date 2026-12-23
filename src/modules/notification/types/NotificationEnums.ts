@@ -11,4 +11,6 @@ export enum NotificationType {
   // RN-VG2 (task 22): aviso ao anunciante 7 dias e 1 dia antes do
   // encerramento automático da vaga.
   VACANCY_EXPIRING = "vacancy_expiring",
+  // Pagamento confirmado: a vaga entrou em destaque.
+  VACANCY_BOOSTED = "vacancy_boosted",
 }

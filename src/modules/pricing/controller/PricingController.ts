@@ -3,47 +3,17 @@ import { asyncHandler } from "../../../shared/middleware/asyncHandler";
 import { ApiResponse } from "../../../shared/types/ApiResponse";
 import { getAuth } from "../../auth/types/AccountRole";
 import { SettingService } from "../service/SettingService";
-import { VacancyPriceService } from "../service/VacancyPriceService";
-import { SettingResult, VacancyPriceResult } from "../types/PricingTypes";
+import { SettingResult } from "../types/PricingTypes";
 import {
   settingKeyParamSchema,
   updateSettingSchemaFor,
-  updateVacancyPriceSchema,
-  vacancyTypeParamSchema,
 } from "../validators/PricingValidator";
 
-// RF39 e CONFIGURACAO: duas tabelas pequenas que só o administrador edita.
-// Um controller para as duas porque são a mesma tela do painel; os services
-// seguem separados.
+// CONFIGURACAO: chaves que só o administrador edita (inclui o preço por dia
+// para acelerar uma vaga). A tabela de preço por vaga saiu em 23/12/2026,
+// quando toda vaga passou a ser gratuita.
 export class PricingController {
-  constructor(
-    private prices: VacancyPriceService,
-    private settings: SettingService,
-  ) {}
-
-  listPricesController = asyncHandler(async (_req: Request, res: Response) => {
-    const data = await this.prices.listService();
-
-    const response: ApiResponse<VacancyPriceResult[]> = {
-      status: "success",
-      data,
-    };
-    res.status(200).json(response);
-  });
-
-  updatePriceController = asyncHandler(async (req: Request, res: Response) => {
-    const { type } = vacancyTypeParamSchema.parse(req.params);
-    const { value } = updateVacancyPriceSchema.parse(req.body);
-    const { accountId } = getAuth(res);
-
-    const data = await this.prices.updateService(accountId, type, value);
-
-    const response: ApiResponse<VacancyPriceResult> = {
-      status: "success",
-      data,
-    };
-    res.status(200).json(response);
-  });
+  constructor(private settings: SettingService) {}
 
   listSettingsController = asyncHandler(
     async (_req: Request, res: Response) => {

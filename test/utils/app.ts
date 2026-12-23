@@ -7,6 +7,9 @@ import { AppDataSource } from "@/shared/database/data-source";
 import { FakePasswordHasher } from "./FakePasswordHasher";
 import { TestEmailSender } from "./TestEmailSender";
 import { TestCnpjLookup } from "./TestCnpjLookup";
+import { TestPixGateway } from "./TestPixGateway";
+
+export const TEST_WEBHOOK_SECRET = "segredo-de-teste-do-webhook-com-32-caracteres";
 
 export type TestContext = {
   app: Application;
@@ -18,12 +21,14 @@ export type TestContext = {
   hasher: FakePasswordHasher;
   emailSender: TestEmailSender;
   cnpjLookup: TestCnpjLookup;
+  pixGateway: TestPixGateway;
 };
 
 export async function createTestContext(): Promise<TestContext> {
   const hasher = new FakePasswordHasher();
   const emailSender = new TestEmailSender();
   const cnpjLookup = new TestCnpjLookup();
+  const pixGateway = new TestPixGateway();
 
   // Inicializa o banco de dados se ainda não estiver inicializado
   if (!AppDataSource.isInitialized) {
@@ -34,6 +39,8 @@ export async function createTestContext(): Promise<TestContext> {
     passwordHasher: hasher,
     emailSender,
     cnpjLookup,
+    pixGateway,
+    abacatePayWebhookSecret: TEST_WEBHOOK_SECRET,
   });
 
   const app = new App(container);
@@ -46,6 +53,7 @@ export async function createTestContext(): Promise<TestContext> {
     hasher,
     emailSender,
     cnpjLookup,
+    pixGateway,
   };
 }
 

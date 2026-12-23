@@ -106,52 +106,6 @@ describe("RF42 — o endereço nasce na publicação", () => {
     );
   });
 
-  it("a vaga PAGA ganha endereço quando o admin confirma o PIX", async () => {
-    // Gasta a gratuita para a próxima ser paga.
-    const gratuita = await ctx.request
-      .post(VACANCIES)
-      .set(authHeader(responsibleJwt))
-      .send(vacancyPayload())
-      .expect(201);
-    await ctx.request
-      .post(`${VACANCIES}/${gratuita.body.data.id}/submit`)
-      .set(authHeader(responsibleJwt))
-      .send({ confirmed: true })
-      .expect(200);
-
-    const paga = await ctx.request
-      .post(VACANCIES)
-      .set(authHeader(responsibleJwt))
-      .send(vacancyPayload({ title: "Auxiliar de cozinha" }))
-      .expect(201);
-    await ctx.request
-      .post(`${VACANCIES}/${paga.body.data.id}/submit`)
-      .set(authHeader(responsibleJwt))
-      .send({ confirmed: true })
-      .expect(200);
-
-    const antes = await ctx.dataSource
-      .getRepository(Vacancy)
-      .findOne({ where: { id: paga.body.data.id } });
-    expect(antes!.slug).toBeNull();
-
-    await ctx.request
-      .post(`/api/v1/admin/payments/${paga.body.data.id}/confirm`)
-      .set(authHeader(adminJwt))
-      .send({ note: null })
-      .expect(201);
-
-    const depois = await ctx.dataSource
-      .getRepository(Vacancy)
-      .findOne({ where: { id: paga.body.data.id } });
-
-    // Os dois caminhos de publicação passam pelo mesmo método, então nenhum
-    // deles pode esquecer o endereço.
-    expect(depois!.slug).toMatch(
-      /^auxiliar-de-cozinha-campo-grande-[a-z0-9]{6}$/,
-    );
-  });
-
   it("acento e pontuação saem do endereço", async () => {
     const criada = await ctx.request
       .post(VACANCIES)
