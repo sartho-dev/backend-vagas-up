@@ -1,12 +1,4 @@
 import { SettingKey } from "./PricingEnums";
-import { VacancyType } from "../../../shared/types/VacancyType";
-
-export type VacancyPriceResult = {
-  type: VacancyType;
-  value: number;
-  updatedBy: string | null;
-  updatedAt: Date;
-};
 
 // Chave conhecida que ainda não foi configurada aparece com `value: null`:
 // o painel precisa saber que a chave existe para oferecer o campo. Sem

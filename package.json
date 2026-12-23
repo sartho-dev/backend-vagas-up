@@ -24,7 +24,9 @@
     "migration:run:prod": "typeorm migration:run -d dist/shared/database/data-source.js",
     "migration:revert:prod": "typeorm migration:revert -d dist/shared/database/data-source.js",
     "seed:admin:prod": "node dist/shared/database/seeds/create-first-admin.js",
-    "jobs:daily:prod": "node dist/shared/jobs/run-daily.js"
+    "jobs:daily:prod": "node dist/shared/jobs/run-daily.js",
+    "alerts": "node dist/modules/public/sendAlerts.js",
+    "alerts:worker": "node scripts/alerts-worker.cjs"
   },
   "keywords": [],
   "author": "",
@@ -46,7 +48,8 @@
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "typeorm": "^1.1.1",
-    "zod": "^4.6.5"
+    "zod": "^4.6.5",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
@@ -68,6 +71,7 @@
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.4",
-    "vitest": "^5.0.4"
+    "vitest": "^5.0.4",
+    "@types/web-push": "^3.6.4"
   }
 }

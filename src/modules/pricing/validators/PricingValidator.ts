@@ -1,26 +1,5 @@
 import { z } from "zod";
 import { SettingKey } from "../types/PricingEnums";
-import { VacancyType } from "../../../shared/types/VacancyType";
-
-// Dinheiro em reais, com até dois decimais.
-//
-// Zero é válido: a P9 pergunta justamente se o lançamento abre com preço R$ 0
-// por alguns meses, e a RF39 não impõe mínimo. O teto de 999.999,99 é o que
-// a coluna `numeric(10,2)` aceita — barrar aqui dá 400 com mensagem em vez
-// de um erro do banco.
-export const vacancyPriceValueSchema = z
-  .number({ error: "Valor é obrigatório" })
-  .nonnegative("O valor não pode ser negativo")
-  .max(999999.99, "O valor é alto demais")
-  .multipleOf(0.01, "O valor tem no máximo duas casas decimais");
-
-export const updateVacancyPriceSchema = z
-  .object({ value: vacancyPriceValueSchema })
-  .strict();
-
-export const vacancyTypeParamSchema = z.object({
-  type: z.enum(VacancyType, { error: "Tipo de vaga inválido" }),
-});
 
 export const settingKeyParamSchema = z.object({
   key: z.enum(SettingKey, { error: "Chave de configuração inválida" }),
@@ -43,16 +22,13 @@ const settingValueSchemas: Record<SettingKey, z.ZodType<string>> = {
     .trim()
     .min(1, "Informe o contato")
     .max(255, "O contato deve ter no máximo 255 caracteres"),
-  // A chave PIX é texto livre de propósito: pode ser CPF, CNPJ, e-mail,
-  // telefone ou chave aleatória, e validar cada formato aqui só criaria uma
-  // forma de recusar uma chave válida. O que importa é não estar vazia — a
-  // tela de pagamento (RF28) mostra isto ao anunciante para ele transferir
-  // dinheiro, e espaço em branco ali seria pior que chave não configurada.
-  [SettingKey.PIX_KEY]: z
+  // Reais com até dois decimais. Mínimo de R$ 1,00: é o menor PIX que o
+  // Abacate Pay cobra, e um dia é a menor compra possível.
+  [SettingKey.BOOST_PRICE_PER_DAY]: z
     .string()
     .trim()
-    .min(1, "Informe a chave PIX")
-    .max(140, "A chave PIX deve ter no máximo 140 caracteres"),
+    .regex(/^\d{1,5}(\.\d{1,2})?$/, "Use reais com ponto, por exemplo 1.00")
+    .refine((v) => Number(v) >= 1, "O preço por dia é de pelo menos R$ 1,00"),
 };
 
 // `null` apaga a configuração (volta a não configurada). String vazia não é
@@ -72,5 +48,4 @@ export const updateSettingSchema = z
   })
   .strict();
 
-export type UpdateVacancyPriceInput = z.infer<typeof updateVacancyPriceSchema>;
 export type UpdateSettingInput = z.infer<typeof updateSettingSchema>;

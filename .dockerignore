@@ -5,8 +5,8 @@ dist
 coverage
 test
 docs
-scripts
-deploy
+scripts/*
+!scripts/alerts-worker.cjs
 sessao
 *.md
 repomix-output*

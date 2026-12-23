@@ -102,7 +102,7 @@ export const vacancyIdParamSchema = z.object({
 // regra do sistema e não um detalhe do front.
 export const submitVacancySchema = z
   .object({
-    confirmed: z.literal(true, {
+    freeOnly: z.boolean().optional(), confirmed: z.literal(true, {
       error: "Confirme a revisão da vaga antes de enviá-la",
     }),
   })

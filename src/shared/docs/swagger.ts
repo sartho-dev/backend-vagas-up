@@ -37,7 +37,11 @@ const options = {
     },
   },
   // Em dev lê os .ts; em produção, os .js compilados.
-  apis: [path.join(__dirname, "../../modules/**/*Routes.{js,ts}")],
+  apis: [
+    path.join(__dirname, "../../modules/**/*Routes.{js,ts}"),
+    // Rotas do app (conta e alerta de vaga), que não seguem o nome *Routes.
+    path.join(__dirname, "../../modules/public/account.{js,ts}"),
+  ],
 };
 
 const swaggerSpec = swaggerJsdoc(options);

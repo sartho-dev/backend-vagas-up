@@ -5,11 +5,7 @@ import {
   AdvertiserType,
   VerificationStatus,
 } from "../../advertiser/types/AdvertiserEnums";
-import { SettingService } from "../../pricing/service/SettingService";
-import { SettingKey } from "../../pricing/types/PricingEnums";
-import { VacancyPriceService } from "../../pricing/service/VacancyPriceService";
 import { NotificationEmailDispatcher } from "../../notification/service/NotificationEmailDispatcher";
-import { IPendingPaymentNotifier } from "../interfaces/IPendingPaymentNotifier";
 import { IVacancyRepository } from "../interfaces/IVacancyRepository";
 import { Vacancy } from "../schema/Vacancy.schema";
 import {
@@ -19,7 +15,7 @@ import {
   VacancySituation,
   WORK_HOURS_UNIT,
 } from "../types/VacancyEnums";
-import { VacancyPaymentInfo, VacancyResult } from "../types/VacancyTypes";
+import { VacancyResult } from "../types/VacancyTypes";
 import {
   CreateVacancyInput,
   PatchVacancyInput,
@@ -58,6 +54,7 @@ function toResult(vacancy: Vacancy): VacancyResult {
     expiresAt: vacancy.expiresAt,
     closedAt: vacancy.closedAt,
     createdAt: vacancy.createdAt,
+    boostedUntil: vacancy.boostedUntil,
   };
 }
 
@@ -80,9 +77,6 @@ export class VacancyService {
     private repository: IVacancyRepository,
     private advertisers: IAdvertiserRepository,
     private responsibles: IResponsibleRepository,
-    private prices: VacancyPriceService,
-    private settings: SettingService,
-    private paymentNotifier: IPendingPaymentNotifier,
     // RF35: e-mail das notificações gravadas no encerramento.
     private notifications: NotificationEmailDispatcher,
   ) {}
@@ -235,20 +229,20 @@ export class VacancyService {
     assertWorkHoursWithinLimit(vacancy.type, vacancy.workHours);
     assertDeadlineWithinValidity(vacancy.deadline, now);
 
-    const free = !(await this.repository.hasUsedFreeVacancy(advertiserId));
+    // Toda vaga é publicada de graça (decisão de 23/12/2026: o PIX por vaga
+    // saiu; a única cobrança é acelerar a vaga). O que segue valendo é a
+    // proteção contra golpe: anunciante não verificado publica uma vaga só,
+    // e precisa da verificação para publicar outras (RN-V4).
+    const jaPublicou = await this.repository.hasUsedFreeVacancy(advertiserId);
 
-    // RN-P2 / RN-V4: só o verificado publica vaga PAGA. A barreira é aqui,
-    // antes do PIX, para ninguém pagar e ser recusado depois.
-    if (!free && advertiser.verification !== VerificationStatus.VERIFIED) {
+    if (jaPublicou && advertiser.verification !== VerificationStatus.VERIFIED) {
       throw new AppError(
-        "Anunciante não verificado só publica a vaga gratuita. Peça a verificação para publicar as demais",
+        "Anunciante não verificado publica uma vaga só. Peça a verificação para publicar as demais",
         403,
       );
     }
 
-    // RN-V3a: o limite vale para a PF mesmo verificada e pagando. Conferido
-    // de novo na confirmação do pagamento (task 14) — entre o envio e o PIX
-    // outra vaga pode abrir.
+    // RN-V3a: o limite vale para a PF mesmo verificada.
     if (advertiser.type === AdvertiserType.INDIVIDUAL) {
       const open = await this.repository.countOpen(advertiserId);
 
@@ -260,86 +254,17 @@ export class VacancyService {
       }
     }
 
-    // RN-P8: a CÓPIA. Depois disso ninguém relê a tabela de preços para
-    // esta vaga — alteração de preço não alcança o que já foi enviado.
-    const value = free ? 0 : await this.prices.priceOfService(vacancy.type);
-
-    // RN-P3: a paga espera o PIX; a gratuita não tem o que esperar e abre
-    // na hora. Quem publica a paga é a task 14, ao confirmar o pagamento.
-    let updated: Vacancy | null;
-
-    if (free) {
-      // A gratuita não tem PIX a esperar, então abre aqui. `publish` gera o
-      // endereço público (RF42) — o mesmo método que a confirmação do PIX
-      // usa, para os dois caminhos publicarem igual.
-      updated = await this.repository.publish(id, now, expiryFrom(now), {
-        free: true,
-        value,
-      });
-    } else {
-      updated = await this.repository.transition(id, {
-        situation: VacancySituation.AWAITING_PAYMENT,
-        free: false,
-        value,
-      });
-    }
+    // `publish` gera o endereço público (RF42) e conta os 60 dias de agora.
+    const updated = await this.repository.publish(id, now, expiryFrom(now), {
+      free: true,
+      value: 0,
+    });
 
     if (!updated) {
       throw new AppError("Vaga não encontrada", 404);
     }
 
-    // RF28: avisa os administradores de que há PIX a conferir. O erro é
-    // engolido de propósito: a vaga JÁ está na fila, e a fila do painel
-    // (RF37) é o canal de verdade — o e-mail só apressa. Deixar a exceção
-    // subir devolveria 500 ao anunciante por uma vaga que foi enviada com
-    // sucesso, e ele tentaria de novo achando que falhou.
-    if (updated.situation === VacancySituation.AWAITING_PAYMENT) {
-      try {
-        await this.paymentNotifier.notifyAdminsOfPendingPaymentService({
-          title: updated.title,
-          value: updated.value ?? 0,
-          referenceCode: updated.referenceCode,
-          advertiserName: advertiser.displayName,
-        });
-      } catch (error) {
-        console.error(
-          `[vacancy] falha ao avisar admins da vaga ${updated.referenceCode}:`,
-          error,
-        );
-      }
-    }
-
     return toResult(updated);
-  }
-
-  // RF28: a tela de pagamento. Só faz sentido para a vaga que está
-  // esperando PIX — pedir os dados de pagamento de um rascunho ou de uma
-  // vaga já aberta é 409, porque não há pagamento a fazer.
-  //
-  // O valor vem da LINHA DA VAGA, nunca da tabela de preços: é a cópia do
-  // momento do envio (RN-P8). Ler o preço "ao vivo" aqui mostraria ao
-  // anunciante um valor diferente do que o admin vai conferir.
-  async paymentInfoService(
-    responsibleId: string,
-    id: string,
-  ): Promise<VacancyPaymentInfo> {
-    const advertiserId = await this.advertiserOf(responsibleId);
-    const vacancy = await this.ownedOrFail(id, advertiserId);
-
-    if (vacancy.situation !== VacancySituation.AWAITING_PAYMENT) {
-      throw new AppError("Esta vaga não está aguardando pagamento", 409);
-    }
-
-    return {
-      vacancyId: vacancy.id,
-      title: vacancy.title,
-      // `value` é NOT NULL em toda vaga enviada; o `?? 0` existe só para o
-      // tipo, porque a coluna é nula enquanto a vaga é rascunho.
-      value: vacancy.value ?? 0,
-      referenceCode: vacancy.referenceCode,
-      pixKey: await this.settings.valueOfService(SettingKey.PIX_KEY),
-      validityDays: VACANCY_VALIDITY_DAYS,
-    };
   }
 
   // RF25: o anunciante encerra quando escolhe o candidato. Encerrada é

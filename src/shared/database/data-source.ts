@@ -1,3 +1,4 @@
+import { Mobile1798000000000 } from "./migrations/1798000000000-Mobile";
 import "reflect-metadata";
 import { DataSource } from "typeorm";
 import path from "path";
@@ -53,6 +54,8 @@ import { VacancyExpiryWarnings1797640000000 } from "./migrations/1797640000000-V
 import { Sponsorships1797650000000 } from "./migrations/1797650000000-Sponsorships";
 import { AccessOriginStats1797660000000 } from "./migrations/1797660000000-AccessOriginStats";
 import { SponsorshipsUpdatedBy1797670000000 } from "./migrations/1797670000000-SponsorshipsUpdatedBy";
+import { VacancyBoosts1798200000000 } from "./migrations/1798200000000-VacancyBoosts";
+import { VacancyBoost } from "../../modules/boost/schema/VacancyBoost.schema";
 
 // Define a pasta base dependendo do ambiente
 const baseDir = path.join(__dirname, "../../");
@@ -79,6 +82,7 @@ export const AppDataSource = new DataSource({
     Report,
     Notification,
     Sponsorship,
+    VacancyBoost,
     AccessOriginStat,
     Responsible,
     Session,
@@ -122,6 +126,8 @@ export const AppDataSource = new DataSource({
     Sponsorships1797650000000,
     AccessOriginStats1797660000000,
     SponsorshipsUpdatedBy1797670000000,
+    VacancyBoosts1798200000000,
+    Mobile1798000000000,
   ],
 
   // Isso força o SSL necessário para o Google Cloud SQL

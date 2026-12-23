@@ -1,23 +1,5 @@
 import { Setting } from "../schema/Setting.schema";
-import { VacancyPrice } from "../schema/VacancyPrice.schema";
 import { SettingKey } from "../types/PricingEnums";
-import { VacancyType } from "../../../shared/types/VacancyType";
-
-export interface IVacancyPriceRepository {
-  // RF39: as três linhas existem desde a migration, então listar não tem
-  // caso vazio.
-  list(): Promise<VacancyPrice[]>;
-
-  findByType(type: VacancyType): Promise<VacancyPrice | null>;
-
-  // Devolve a linha já atualizada, ou null se o tipo não existe — o que só
-  // acontece se alguém adicionar um valor ao enum sem a migration da linha.
-  update(
-    type: VacancyType,
-    value: number,
-    adminId: string,
-  ): Promise<VacancyPrice | null>;
-}
 
 export interface ISettingRepository {
   list(): Promise<Setting[]>;

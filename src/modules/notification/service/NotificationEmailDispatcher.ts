@@ -15,6 +15,7 @@ const SUBJECTS: Record<NotificationType, string> = {
     "Resultado da verificação do anunciante",
   [NotificationType.REPORT_RESULT]: "Resultado de denúncia de vaga",
   [NotificationType.VACANCY_EXPIRING]: "Sua vaga será encerrada em breve",
+  [NotificationType.VACANCY_BOOSTED]: "Sua vaga está em destaque",
 };
 
 // RF35: o e-mail é o segundo canal da MESMA notificação. Ele sai depois do
