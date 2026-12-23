@@ -59,9 +59,9 @@ describe("Configurações do sistema", () => {
         updatedBy: null,
         updatedAt: null,
       },
-      // RF28: entrou na task 14, para a tela de pagamento da vaga.
+      // Preço por dia para acelerar vaga (substituiu a chave PIX em 23/12/2026).
       {
-        key: SettingKey.PIX_KEY,
+        key: SettingKey.BOOST_PRICE_PER_DAY,
         value: null,
         updatedBy: null,
         updatedAt: null,

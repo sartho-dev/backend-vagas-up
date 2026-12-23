@@ -7,11 +7,9 @@ export enum SettingKey {
   ADVERTISER_COMMUNITY_URL = "advertiser_community_url",
   // RF40: contato do administrador na página "Anuncie aqui".
   SPONSORSHIP_CONTACT = "sponsorship_contact",
-  // RF28 / RN-P3: a chave PIX que o anunciante vê na tela de pagamento da
-  // vaga. Fica em configuração, e não no código, porque trocar a chave da
-  // conta não pode exigir deploy — e porque ela aparece numa tela que o
-  // anunciante usa para mandar dinheiro.
-  PIX_KEY = "pix_key",
+  // Preço de UM dia de vaga acelerada, em reais ("1.00"). Fica em
+  // configuração para o admin mudar sem deploy. Sem valor, vale R$ 1,00.
+  BOOST_PRICE_PER_DAY = "boost_price_per_day",
 }
 
 export const SETTING_KEYS = Object.values(SettingKey);

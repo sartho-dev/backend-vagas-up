@@ -37,6 +37,7 @@ function toSummary(vacancy: Vacancy): PublicVacancySummary {
     advertiserName: vacancy.advertiser.displayName,
     advertiserVerified:
       vacancy.advertiser.verification === VerificationStatus.VERIFIED,
+    boosted: vacancy.boostedUntil !== null && vacancy.boostedUntil > new Date(),
   };
 }
 

@@ -202,6 +202,11 @@ export class Vacancy {
   @Column({ name: "closed_at", type: "timestamptz", nullable: true })
   closedAt: Date | null;
 
+  // Vaga acelerada (paga pelo Abacate Pay): sobe para o topo da busca com o
+  // selo de destaque até esta data. Nulo ou no passado = sem destaque.
+  @Column({ name: "boosted_until", type: "timestamptz", nullable: true })
+  boostedUntil: Date | null;
+
   // RN-VG2: quando a rotina diária avisou o anunciante 7 dias e 1 dia antes
   // do encerramento automático. Nulo = aviso ainda não enviado; preencher a
   // coluna com UPDATE condicional é o que torna o aviso idempotente.

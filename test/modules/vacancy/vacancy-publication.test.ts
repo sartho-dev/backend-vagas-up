@@ -123,7 +123,8 @@ describe("RN-P1 — a primeira vaga é gratuita", () => {
     expect(res.body.data.free).toBe(true);
   });
 
-  it("a segunda vaga é paga, com o preço do tipo", async () => {
+  // 23/12/2026: toda vaga é gratuita; a única cobrança é acelerar.
+  it("a segunda vaga do verificado também abre na hora, de graça", async () => {
     const { token } = await advertiserLoggedIn({
       verification: VerificationStatus.VERIFIED,
     });
@@ -132,14 +133,12 @@ describe("RN-P1 — a primeira vaga é gratuita", () => {
 
     const res = await submit(token, await draft(token)).expect(200);
 
-    // RN-P3: para em aguardando_pagamento; quem abre é a task 14, ao
-    // confirmar o PIX.
     expect(res.body.data).toMatchObject({
-      situation: VacancySituation.AWAITING_PAYMENT,
-      free: false,
-      value: 5,
+      situation: VacancySituation.OPEN,
+      free: true,
+      value: 0,
     });
-    expect(res.body.data.publishedAt).toBeNull();
+    expect(res.body.data.publishedAt).not.toBeNull();
   });
 });
 
@@ -171,56 +170,6 @@ describe("RN-P2 / RN-V4 — só o verificado publica vaga paga", () => {
 
     await submit(token, await draft(token)).expect(200);
     await submit(token, await draft(token)).expect(403);
-  });
-});
-
-describe("RN-P8 — o preço é copiado no envio", () => {
-  it("alteração de preço depois do envio não alcança a vaga", async () => {
-    const { token } = await advertiserLoggedIn({
-      verification: VerificationStatus.VERIFIED,
-    });
-    const admin = await createAdmin(ctx.dataSource, ctx.hasher);
-    const adminJwt = (await loginAs(ctx, admin.email, DEFAULT_PASSWORD)).token;
-
-    // Gasta a gratuita para a próxima ser paga.
-    await submit(token, await draft(token)).expect(200);
-
-    const paga = await submit(token, await draft(token)).expect(200);
-    expect(paga.body.data.value).toBe(5);
-
-    await ctx.request
-      .patch(`/api/v1/admin/vacancy-prices/${VacancyType.INTERNSHIP}`)
-      .set(authHeader(adminJwt))
-      .send({ value: 99 })
-      .expect(200);
-
-    // A vaga carrega a cópia: é este valor que vai no PIX, não o novo.
-    const depois = await ctx.request
-      .get(`${VACANCIES}/${paga.body.data.id}`)
-      .set(authHeader(token))
-      .expect(200);
-
-    expect(depois.body.data.value).toBe(5);
-  });
-
-  it("vaga enviada depois da alteração usa o preço novo", async () => {
-    const { token } = await advertiserLoggedIn({
-      verification: VerificationStatus.VERIFIED,
-    });
-    const admin = await createAdmin(ctx.dataSource, ctx.hasher);
-    const adminJwt = (await loginAs(ctx, admin.email, DEFAULT_PASSWORD)).token;
-
-    await submit(token, await draft(token)).expect(200);
-
-    await ctx.request
-      .patch(`/api/v1/admin/vacancy-prices/${VacancyType.INTERNSHIP}`)
-      .set(authHeader(adminJwt))
-      .send({ value: 99 })
-      .expect(200);
-
-    const res = await submit(token, await draft(token)).expect(200);
-
-    expect(res.body.data.value).toBe(99);
   });
 });
 
@@ -389,19 +338,5 @@ describe("RN-VG6 — excluir vaga", () => {
       .expect(409);
 
     expect(res.body.message).toMatch(/já foi publicada/i);
-  });
-
-  it("vaga aguardando pagamento é excluída: nunca esteve no ar", async () => {
-    const { token } = await advertiserLoggedIn({
-      verification: VerificationStatus.VERIFIED,
-    });
-
-    await submit(token, await draft(token)).expect(200);
-    const paga = await submit(token, await draft(token)).expect(200);
-
-    await ctx.request
-      .delete(`${VACANCIES}/${paga.body.data.id}`)
-      .set(authHeader(token))
-      .expect(204);
   });
 });

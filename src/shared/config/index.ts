@@ -66,6 +66,15 @@ export const config = {
 
   sentryDsn: process.env.SENTRY_DSN || "",
 
+  // Acelerar vaga (pagamento por PIX no Abacate Pay, API v2). A chave decide
+  // o ambiente: abc_dev_ é modo teste, abc_prod_ é dinheiro real. Sem chave,
+  // acelerar fica indisponível (503). O segredo é o cadastrado no webhook.
+  abacatePay: {
+    apiKey: process.env.ABACATEPAY_API_KEY || "",
+    webhookSecret: process.env.ABACATEPAY_WEBHOOK_SECRET || "",
+    baseUrl: process.env.ABACATEPAY_BASE_URL || "https://api.abacatepay.com/v2",
+  },
+
   // Task 22: intervalo da rotina diária dentro do processo da API. 0 desliga
   // (use o cron com `npm run jobs:daily`). Nos testes fica sempre desligada.
   dailyJobsIntervalMs:

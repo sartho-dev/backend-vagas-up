@@ -11,6 +11,7 @@ import { vacancyRoutes } from "./modules/vacancy/vacancyRoutes";
 import { talentRoutes } from "./modules/talent/talentRoutes";
 import { publicStudentRoutes } from "./modules/student/publicStudentRoutes";
 import { reportRoutes } from "./modules/report/reportRoutes";
+import { boostWebhookRoutes } from "./modules/boost/boostRoutes";
 import { notificationRoutes } from "./modules/notification/notificationRoutes";
 import { infoRoutes } from "./modules/info/infoRoutes";
 import { publicSponsorshipRoutes } from "./modules/sponsorship/sponsorshipRoutes";
@@ -43,6 +44,8 @@ export default function routesMain(container: Container): Router {
   // responsável). O router fica fora de `/vacancies`, exclusivo do
   // responsável.
   router.use("/api/v1/reports", reportRoutes(container));
+  // Acelerar vaga: confirmação do PIX pelo Abacate Pay (sem login, com assinatura).
+  router.use("/api/v1/webhooks", boostWebhookRoutes(container));
   // RF35: o sino do usuário logado (candidato ou responsável).
   router.use("/api/v1/notifications", notificationRoutes(container));
   router.use("/api/v1/courses", courseRoutes(container));

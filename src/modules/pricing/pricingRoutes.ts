@@ -16,53 +16,7 @@ export function pricingAdminRoutes(container: Container): Router {
 
   router.use(container.authenticate, authorize(AccountRole.ADMIN));
 
-  /**
-   * @swagger
-   * /api/v1/admin/vacancy-prices:
-   *   get:
-   *     tags: [Administração]
-   *     summary: Tabela de preços das vagas (RF39)
-   *     description: >
-   *       Uma linha por tipo de vaga, sempre as três. Traz quem alterou e
-   *       quando (RNF07); `updatedBy` nulo é a carga inicial da migration.
-   *     security: [{ bearerAuth: [] }]
-   *     responses:
-   *       200: { description: Preços por tipo de vaga }
-   *       401: { $ref: "#/components/responses/Unauthorized" }
-   *       403: { $ref: "#/components/responses/Forbidden" }
-   */
-  router.get("/vacancy-prices", pricing.listPricesController);
 
-  /**
-   * @swagger
-   * /api/v1/admin/vacancy-prices/{type}:
-   *   patch:
-   *     tags: [Administração]
-   *     summary: Alterar o preço de um tipo de vaga (RF39)
-   *     description: >
-   *       **RN-P8:** o novo valor vale só para vagas enviadas para pagamento
-   *       depois da alteração. A vaga guarda o valor do momento do envio, e
-   *       é esse que aparece no PIX — alterar o preço aqui não mexe em vaga
-   *       nenhuma. Não há rota de criar nem de excluir: as três linhas
-   *       nascem com a migration.
-   *     security: [{ bearerAuth: [] }]
-   *     parameters:
-   *       - in: path
-   *         name: type
-   *         required: true
-   *         schema: { type: string, enum: [estagio, emprego, jovem_aprendiz] }
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema: { $ref: "#/components/schemas/UpdateVacancyPrice" }
-   *     responses:
-   *       200: { description: Preço atualizado }
-   *       400: { $ref: "#/components/responses/BadRequest" }
-   *       401: { $ref: "#/components/responses/Unauthorized" }
-   *       403: { $ref: "#/components/responses/Forbidden" }
-   */
-  router.patch("/vacancy-prices/:type", pricing.updatePriceController);
 
   /**
    * @swagger

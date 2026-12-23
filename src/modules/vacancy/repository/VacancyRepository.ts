@@ -237,11 +237,19 @@ export class VacancyRepository implements IVacancyRepository {
         "ts_rank(vacancy.search_vector, websearch_to_tsquery('portuguese', :keyword))",
         "rank",
       );
-      query.orderBy("rank", "DESC");
-      query.addOrderBy("vacancy.published_at", "DESC");
-    } else {
-      query.orderBy("vacancy.published_at", "DESC");
     }
+
+    // Vaga acelerada vem antes de todas, enquanto o destaque vale. Dentro
+    // de cada grupo segue a ordem de sempre (relevância, depois data).
+    query.addSelect(
+      "CASE WHEN vacancy.boosted_until > :now THEN 1 ELSE 0 END",
+      "boosted",
+    );
+    query.orderBy("boosted", "DESC");
+    if (options.keyword) {
+      query.addOrderBy("rank", "DESC");
+    }
+    query.addOrderBy("vacancy.published_at", "DESC");
 
     // `id` desempata, então a ordem é total e as páginas não se repetem nem
     // pulam vaga — duas vagas publicadas no mesmo instante são comuns.

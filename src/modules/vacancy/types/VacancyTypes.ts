@@ -56,23 +56,8 @@ export type VacancyResult = {
   expiresAt: Date | null;
   closedAt: Date | null;
   createdAt: Date;
-};
-
-// RF28: o que a tela de pagamento mostra ao responsável. Tudo o que ele
-// precisa para fazer o PIX e nada mais.
-export type VacancyPaymentInfo = {
-  vacancyId: string;
-  title: string;
-  value: number;
-  // RN-P3: vai na DESCRIÇÃO do PIX. Sem ele o admin não acha o pagamento
-  // no extrato, e a vaga fica parada na fila.
-  referenceCode: string;
-  // Nulo quando o administrador ainda não configurou a chave (RF28). A tela
-  // avisa em vez de o envio da vaga falhar — travar a publicação por uma
-  // configuração vazia deixaria o anunciante sem saída nenhuma.
-  pixKey: string | null;
-  // RN-P4: o aviso de validade aparece na revisão E na tela de pagamento.
-  validityDays: number;
+  // Até quando a vaga está acelerada; nulo se nunca foi.
+  boostedUntil: Date | null;
 };
 
 // RN-V6: o aviso anti-golpe, palavra por palavra como o SRS o escreve.
@@ -114,6 +99,8 @@ export type PublicVacancySummary = {
   // calculado, e não como o enum de verificação cru, porque o que a página
   // mostra é binário: tem selo ou tem aviso.
   advertiserVerified: boolean;
+  // Vaga acelerada: aparece no topo com o selo de destaque.
+  boosted: boolean;
 };
 
 // A página da vaga (RF42). Tem o texto todo, que a busca não devolve para

@@ -19,10 +19,8 @@ import {
   createFormationSchema,
   updateFormationSchema,
 } from "../../modules/formation/validators/FormationValidator";
-import {
-  updateSettingSchema,
-  updateVacancyPriceSchema,
-} from "../../modules/pricing/validators/PricingValidator";
+import { updateSettingSchema } from "../../modules/pricing/validators/PricingValidator";
+import { requestBoostSchema } from "../../modules/boost/validators/BoostValidator";
 import {
   createAdminSchema,
   updateOwnProfileSchema,
@@ -33,10 +31,6 @@ import {
   registerAdvertiserSchema,
   updateAdvertiserSchema,
 } from "../../modules/advertiser/validators/AdvertiserValidator";
-import {
-  confirmPaymentSchema,
-  rejectPaymentSchema,
-} from "../../modules/payment/validators/PaymentValidator";
 import {
   createVacancySchema,
   patchVacancySchema,
@@ -111,12 +105,10 @@ const requestSchemas = {
   CreateSponsorship: createSponsorshipSchema,
   UpdateSponsorship: updateSponsorshipSchema,
 
-  // pagamento
-  ConfirmPayment: confirmPaymentSchema,
-  RejectPayment: rejectPaymentSchema,
+  // acelerar vaga
+  RequestBoost: requestBoostSchema,
 
-  // preços e configuração
-  UpdateVacancyPrice: updateVacancyPriceSchema,
+  // configuração
   UpdateSetting: updateSettingSchema,
 
   // administração
