@@ -96,7 +96,7 @@ Ao citar requisito, use o ID do SRS (RF10, RN-C3…). Ao nomear código, use a c
 5. **Fechamento** — 25, 26, 27. A 23 entra quando as decisões saírem.
 
 
-**Mudança de modelo de receita (23/12/2026, decisão do dono do produto):** toda vaga é publicada de graça; o PIX manual por vaga (task 14), a fila de pagamentos do admin e a tabela de preço por tipo (task 12) saíram. A única cobrança passa a ser **acelerar a vaga**: o anunciante paga por dia de destaque (padrão R$ 1,00 por dia, de 1 a 30 dias) por um PIX gerado no Abacate Pay; o webhook confirma o pagamento e a vaga sobe para o topo da busca com selo de destaque. Isso antecipa o "destaque pago" (P9), antes fora da v1, e troca a confirmação manual do PIX pela automática (também fora da v1 no SRS 9.3). As tabelas `payments` e `vacancy_prices` ficam só como histórico.
+**Mudança de modelo de receita (23/12/2026, decisão do dono do produto):** toda vaga é publicada de graça; o PIX manual por vaga (task 14), a fila de pagamentos do admin e a tabela de preço por tipo (task 12) saíram. A única cobrança passa a ser **acelerar a vaga**: o anunciante compra um pacote de destaque (7, 15 ou 30 dias; padrão R$ 4,90, R$ 8,90 e R$ 14,90, configuráveis) por um PIX gerado no Abacate Pay; o webhook confirma o pagamento e a vaga sobe para o topo da busca com selo de destaque. Isso antecipa o "destaque pago" (P9), antes fora da v1, e troca a confirmação manual do PIX pela automática (também fora da v1 no SRS 9.3). As tabelas `payments` e `vacancy_prices` ficam só como histórico. No mesmo dia, os dias soltos a R$ 1,00 viraram pacotes: a taxa fixa do Abacate Pay por PIX comia quase todo o PIX pequeno.
 
 ---
 

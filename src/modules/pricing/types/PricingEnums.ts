@@ -7,9 +7,12 @@ export enum SettingKey {
   ADVERTISER_COMMUNITY_URL = "advertiser_community_url",
   // RF40: contato do administrador na página "Anuncie aqui".
   SPONSORSHIP_CONTACT = "sponsorship_contact",
-  // Preço de UM dia de vaga acelerada, em reais ("1.00"). Fica em
-  // configuração para o admin mudar sem deploy. Sem valor, vale R$ 1,00.
-  BOOST_PRICE_PER_DAY = "boost_price_per_day",
+  // Preço de cada pacote de vaga acelerada, em reais ("9.90"). Fica em
+  // configuração para o admin mudar sem deploy. Sem valor, vale o padrão
+  // de DEFAULT_BOOST_PACKAGE_PRICE_CENTS.
+  BOOST_PRICE_7_DAYS = "boost_price_7_days",
+  BOOST_PRICE_15_DAYS = "boost_price_15_days",
+  BOOST_PRICE_30_DAYS = "boost_price_30_days",
 }
 
 export const SETTING_KEYS = Object.values(SettingKey);
