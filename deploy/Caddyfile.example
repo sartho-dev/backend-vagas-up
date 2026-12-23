@@ -1,8 +1,0 @@
-# Proxy reverso com HTTPS automático (Let's Encrypt) para a VPS.
-# Copie para /etc/caddy/Caddyfile, troque o domínio e rode `systemctl reload caddy`.
-# O DNS do domínio (registro A) precisa apontar para o IP da VPS antes.
-
-api.seudominio.com.br {
-	encode gzip
-	reverse_proxy 127.0.0.1:3000
-}
