@@ -174,16 +174,17 @@ O limite de 3 vagas abertas para PF (RN-V3a), o bloqueio de publicação paga pa
 
 Desde 23/12/2026, **toda vaga é publicada de graça**: o PIX manual por vaga saiu, junto com a fila de pagamentos do admin e a tabela de preço por tipo. Continua valendo que anunciante não verificado publica uma vaga só (RN-V4) e que pessoa física tem no máximo 3 abertas (RN-V3a).
 
-A única cobrança é **acelerar a vaga**: o anunciante escolhe de 1 a 30 dias, paga um PIX gerado pelo [Abacate Pay](https://docs.abacatepay.com) (API v2) e, quando o pagamento cai, a vaga sobe para o topo da busca com o selo de destaque (`boosted: true`) até `boosted_until`. O destaque não passa do fim da vaga, e um segundo destaque pago começa quando o primeiro acaba.
+A única cobrança é **acelerar a vaga**: o anunciante escolhe um pacote de 7, 15 ou 30 dias, paga um PIX gerado pelo [Abacate Pay](https://docs.abacatepay.com) (API v2) e, quando o pagamento cai, a vaga sobe para o topo da busca com o selo de destaque (`boosted: true`) até `boosted_until`. O destaque não passa do fim da vaga, e um segundo destaque pago começa quando o primeiro acaba.
 
 | rota | o que faz |
 |---|---|
-| `GET /api/v1/vacancies/:id/boost` | destaque atual, preço por dia, dias que ainda cabem e o PIX em aberto; se há PIX em aberto, confere com o Abacate Pay |
-| `POST /api/v1/vacancies/:id/boost` | `{ days }`: gera o PIX e devolve `brCode` (copia e cola) e `qrCodeBase64` |
+| `GET /api/v1/vacancies/:id/boost` | destaque atual, os pacotes (preço e se cabem antes de a vaga sair do ar) e o PIX em aberto; se há PIX em aberto, confere com o Abacate Pay |
+| `POST /api/v1/vacancies/:id/boost` | `{ days }` (7, 15 ou 30): gera o PIX e devolve `brCode` (copia e cola) e `qrCodeBase64` |
 | `POST /api/v1/webhooks/abacatepay` | o Abacate Pay avisa que o PIX foi pago (`transparent.completed`) |
-| `PATCH /api/v1/admin/settings/boost_price_per_day` | preço de um dia em reais (`"1.00"`); sem valor, R$ 1,00 |
+| `PATCH /api/v1/admin/settings/boost_price_7_days` (e `_15_days`, `_30_days`) | preço do pacote em reais (`"4.90"`); sem valor, vale o padrão |
 
-- **Preço:** dias × preço por dia, em centavos. Mínimo de R$ 1,00 por dia, que é o menor PIX do Abacate Pay.
+- **Preço:** um preço por pacote. Padrão R$ 4,90 (7 dias), R$ 8,90 (15) e R$ 14,90 (30); o admin muda sem deploy, com mínimo de R$ 1,00, o menor PIX do Abacate Pay. Pacotes, e não dias soltos, porque a taxa do Abacate Pay é fixa por PIX: num PIX de R$ 1,00 ela come quase tudo.
+- **Fim da vaga:** pacote que passa do fim da vaga não é vendido (409; a consulta marca `fits: false`).
 - **Webhook:** confere o segredo (`X-Webhook-Secret` ou `?webhookSecret=`) e a assinatura HMAC-SHA256 do corpo cru (`X-Webhook-Signature`). Responde 200 para evento que não interessa, e o mesmo pagamento nunca soma dias duas vezes.
 - **Sem webhook:** a consulta de estado pergunta ao Abacate Pay se o PIX foi pago. Serve enquanto o webhook não está cadastrado ou se ele falhar.
 - **Histórico:** cada PIX fica em `vacancy_boosts` (dias, valor, quem pediu, quando pagou, período aplicado). As tabelas `payments` e `vacancy_prices` ficam no banco só como histórico.
@@ -202,7 +203,7 @@ Para ligar em produção: no painel do Abacate Pay, crie a chave v2 com as permi
 | `GET /api/v1/admin/settings` | todas as chaves conhecidas; não configurada vem com `value: null` |
 | `PATCH /api/v1/admin/settings/:key` | altera uma configuração; `value: null` apaga |
 
-As chaves são um enum fechado (`advertiser_community_url`, `sponsorship_contact`, `boost_price_per_day`), e cada uma valida o próprio valor.
+As chaves são um enum fechado (`advertiser_community_url`, `sponsorship_contact`, `boost_price_7_days`, `boost_price_15_days`, `boost_price_30_days`), e cada uma valida o próprio valor.
 
 ### Rotina diária: validade das vagas
 
@@ -385,7 +386,7 @@ docker compose -f docker-compose.prod.yml exec api npm run migration:run:prod
 docker compose -f docker-compose.prod.yml exec -e ADMIN_NAME="Nome" -e ADMIN_EMAIL="admin@dominio" -e ADMIN_PASSWORD="..." api npm run seed:admin:prod
 ```
 
-Depois, pelo painel ou pela API de admin, configure `sponsorship_contact` (e, se quiser, `boost_price_per_day`), e agende o backup (seção abaixo).
+Depois, pelo painel ou pela API de admin, configure `sponsorship_contact` (e, se quiser, os preços dos pacotes de destaque, `boost_price_*_days`), e agende o backup (seção abaixo).
 
 Para atualizar:
 
